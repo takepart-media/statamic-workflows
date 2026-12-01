@@ -250,6 +250,8 @@ const props = defineProps({
     progressOrientationOptions: { type: Array, default: () => [] },
     // Views\\InstanceViews for this workflow: [{ value, label }].
     viewOptions: { type: Array, default: () => [] },
+    // The same for the listing page (type `queue`).
+    queueViewOptions: { type: Array, default: () => [] },
     // Settings sections of project modules: [{ handle, label, component, icon, keys }].
     moduleSections: { type: Array, default: () => [] },
     // Support\Modules: { localization: bool, plain_language: bool }.

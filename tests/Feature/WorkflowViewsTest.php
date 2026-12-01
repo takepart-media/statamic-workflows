@@ -122,3 +122,37 @@ it('takes a workflow out of the widgets with widgets: false', function () {
 
     expect($widget->names())->toBe(['other']);
 });
+
+class PressListTestView implements TakepartMedia\Workflows\Contracts\QueueView
+{
+    public function props(TakepartMedia\Workflows\Workflow\Views\QueueViewContext $context): array
+    {
+        return ['pressCount' => 3, 'seenWorkflow' => $context->workflow];
+    }
+}
+
+it('renders a project listing page and keeps true/false working', function () {
+    config()->set('workflows.views', ['press_list' => [
+        'type' => 'queue', 'label' => 'Press list', 'component' => 'PressWorkflowListView', 'class' => PressListTestView::class,
+    ]]);
+    InstanceViews::flush();
+    ($this->writeSimple)(['queue' => 'press_list']);
+
+    $page = $this->actingAs($this->admin)->get(cp_route('workflows.workflow', ['slug' => 'simple']))->assertOk()->viewData('page');
+
+    expect($page['component'])->toBe('PressWorkflowListView')
+        ->and($page['props']['pressCount'])->toBe(3)
+        ->and($page['props']['seenWorkflow'])->toBe('simple')
+        ->and($page['props'])->toHaveKeys(['workflow', 'columns', 'listingUrl'])
+        // A queue view is not offered as a detail view.
+        ->and(InstanceViews::find('press_list'))->toBeNull();
+
+    ($this->writeSimple)(['queue' => true]);
+    expect($this->actingAs($this->admin)->get(cp_route('workflows.workflow', ['slug' => 'simple']))->viewData('page')['component'])->toBe('WorkflowsQueue');
+
+    $writer = app(WorkflowDefinitionWriter::class);
+    $with = fn ($queue) => $this->minimalWorkflow('simple', ['metadata' => ['nav' => ['slug' => 'simple'], 'views' => ['queue' => $queue]]]);
+    $writer->save('simple', $with('press_list'));
+    $writer->save('simple', $with('none'));
+    expect(fn () => $writer->save('simple', $with('nope')))->toThrow(DefinitionValidationException::class);
+});

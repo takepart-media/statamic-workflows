@@ -7,7 +7,7 @@ Jeder Workflow wählt im Graph-Editor unter **Einstellungen › Allgemein**, wel
 | Einstellung | Werte | Standard |
 | --- | --- | --- |
 | Detailansicht (`detail`) | `default` (Workflow-Übersicht), `translation` (Quelle und Ziel, nur Lokalisierungs-Workflows), `none` oder eine eigene Ansicht | `default`, bei Lokalisierungs-Workflows `translation` |
-| Listen-Seite (`queue`) | `true` / `false` | `true` |
+| Listen-Seite (`queue`) | `default`, `none` oder eine eigene Listen-Seite (`true`/`false` gehen auch) | `default` |
 | In Dashboard-Widgets (`widgets`) | `true` / `false` | `true` |
 
 Ohne Detailansicht führen alle Links aus Mails, Widgets und Listen direkt in den Eintrags-Editor. Ein Link auf einen Kommentar (`?comment=…`) öffnet dort das Kommentar-Panel bei diesem Thread. Ohne Listen-Seite leitet `/cp/workflows/<slug>` aufs Dashboard um.
@@ -48,6 +48,30 @@ public function boot(): void
 ```
 
 Die Vite-Konfiguration dafür (Vue als `window.Vue`, die Aliase `@statamic/cms/ui` und `@statamic/cms/inertia`) beschreibt die Statamic-Doku unter „Control Panel → Vite“.
+
+## Eine eigene Listen-Seite
+
+```bash
+php artisan workflows:make-view press --type=queue --label="Presseliste"
+```
+
+Legt `resources/js/workflows/PressWorkflowListView.vue` und `app/Workflows/Views/PressListView.php` (`Contracts\QueueView`) an, registriert die Seite in `cp.js` und trägt sie mit `'type' => 'queue'` unter `views` ein. Im Graph-Editor wählst du sie unter **Listen-Seite**. Die Vorlage setzt deinen eigenen Teil über die unveränderte Beitragsliste des Addons (`pages.Queue` mit allen Basis-Props); beides kannst du ersetzen.
+
+Basis-Props der Listen-Seite sind die der eingebauten Seite: `workflow`, `workflowName`, `listingHeading`, `listingUrl`, `columns`, `myColumns`, `filters`, `collections`, `creates`, `stateColors`, `stateLabels`, dazu `view`. `QueueView::props(QueueViewContext $context)` ergänzt eigene Daten; `$context` enthält `workflow`, `definition`, `props`, `request` und `user`.
+
+`metadata.views.queue` nimmt `true`/`false` weiterhin an: `true` ist `default`, `false` ist `none`.
+
+## Eigene Dashboard-Widgets
+
+```bash
+php artisan workflows:make-widget press_queue --label="Presse"
+```
+
+Legt `app/Widgets/PressQueueWidget.php` und `resources/js/workflows/PressQueueWidget.vue` an und registriert die Komponente in `cp.js`. Die Klasse erweitert `TakepartMedia\Workflows\Widgets\WorkflowWidget` und bekommt damit die Zeilen der eingebauten Karten für den angemeldeten Nutzer: `assignedToMe()`, `createdByMe()`, `watchedByMe()`. Sie sind schon auf die `workflows` des Widgets und auf die Workflows gefiltert, die in Widgets erscheinen. Die Karte zeigt sie mit `PersonalWidgetRow` und `WidgetPagination`. Aufs Dashboard kommt das Widget in `config/statamic/cp.php → widgets`:
+
+```php
+['type' => 'press_queue', 'width' => 50, 'limit' => 7, 'workflows' => ['postmanager']],
+```
 
 ## Die Config
 
@@ -106,7 +130,9 @@ Das Addon stellt seine Bausteine unter `Statamic.$workflows` bereit, damit eine 
 | `components.ContentBlocks` | Inhaltsblöcke (`blocks`; mit `commentable` und den Funktionen aus `useComments()` kommentierbar) |
 | `components.CommentsMargin`, `components.CommentsPopover` | Kommentarspalte und Popover (`comments` = Rückgabe von `useComments()`) |
 | `components.WorkflowHistory` | Verlauf (`history`, `historyDiffUrlTemplate`) |
-| `pages.Instance` | Die komplette Standard-Übersicht, um sie einzubetten |
+| `components.PersonalWidgetRow`, `components.WidgetPagination` | Eine Zeile der Dashboard-Karten und ihr Seitenwechsel |
+| `pages.Instance`, `pages.Queue` | Die komplette Standard-Übersicht bzw. Beitragsliste, um sie einzubetten |
+| `useClientPagination(items, perPage)` | Seitenweise Anzeige einer Liste: `page`, `pageItems`, `meta` |
 | `useComments(options)` | Zustand und API der Kommentare, wie auf der Übersicht |
 | `states.humanize`, `states.stateColor`, `states.registerStateColors`, `states.registerStateLabels` | Namen und Farben der Places |
 | `applyTransition({ action, url, axios })`, `canApplyDirectly(action)` | Eine Transition ausführen |

@@ -56,7 +56,28 @@ final class WorkflowViews
     /** @param  array<string, mixed>  $raw */
     public static function queue(array $raw): bool
     {
-        return ($raw['metadata']['views']['queue'] ?? true) !== false;
+        return self::queueView($raw) !== self::NONE;
+    }
+
+    /**
+     * The listing page: `default`, `none` or a project handle. `true` and
+     * `false` — the first form of the switch — read as `default` and `none`.
+     *
+     * @param  array<string, mixed>  $raw
+     */
+    public static function queueView(array $raw): string
+    {
+        $stored = $raw['metadata']['views']['queue'] ?? true;
+
+        if ($stored === false) {
+            return self::NONE;
+        }
+
+        if (is_string($stored) && $stored !== '' && isset(InstanceViews::ofType(InstanceViews::TYPE_QUEUE)[$stored])) {
+            return $stored;
+        }
+
+        return InstanceViews::DEFAULT;
     }
 
     /** @param  array<string, mixed>  $raw */

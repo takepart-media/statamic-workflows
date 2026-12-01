@@ -1,0 +1,34 @@
+<template>
+    <!--
+        {{ label }} — a listing page for workflow posts (workflows:make-view --type=queue).
+
+        Registered as the Inertia page "{{ component }}" in resources/js/cp.js and
+        picked per workflow in the graph editor (Settings › General › Listing page).
+        It gets the base props of the addon's own listing page plus whatever
+        {{ class }}::props() returns.
+
+        This starting point puts your own part above the addon's listing, which
+        it renders unchanged with every base prop ($attrs). Replace either part.
+    -->
+    <div class="space-y-6">
+        <section class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+            <!-- Your own part of the page. Declare props from {{ class }}::props() below. -->
+            <p class="text-sm text-gray-600 dark:text-gray-300">{{ label }}</p>
+        </section>
+
+        <Queue v-bind="$attrs" />
+    </div>
+</template>
+
+<script setup>
+// The addon's building blocks (Statamic.$workflows, see docs/en/extending/views.md).
+const { pages } = window.Statamic.$workflows;
+const Queue = pages.Queue;
+
+defineOptions({ inheritAttrs: false });
+
+defineProps({
+    view: { type: String, default: '{{ handle }}' },
+    // Your own props from {{ class }}::props():
+});
+</script>

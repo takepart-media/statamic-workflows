@@ -7,7 +7,7 @@ Each workflow picks its views in the graph editor under **Settings › General**
 | Setting | Values | Default |
 | --- | --- | --- |
 | Detail view (`detail`) | `default` (workflow summary), `translation` (source and target, localization workflows only), `none` or a view of your own | `default`, `translation` for localization workflows |
-| Listing page (`queue`) | `true` / `false` | `true` |
+| Listing page (`queue`) | `default`, `none` or a listing page of your own (`true`/`false` work too) | `default` |
 | In dashboard widgets (`widgets`) | `true` / `false` | `true` |
 
 Without a detail view, every link from mails, widgets and listings goes straight to the entry editor. A link to a comment (`?comment=…`) opens the comment panel there at that thread. Without a listing page, `/cp/workflows/<slug>` redirects to the dashboard.
@@ -48,6 +48,30 @@ public function boot(): void
 ```
 
 The Vite config for it (Vue as `window.Vue`, the `@statamic/cms/ui` and `@statamic/cms/inertia` aliases) is described in the Statamic docs under "Control Panel → Vite".
+
+## A listing page of your own
+
+```bash
+php artisan workflows:make-view press --type=queue --label="Press list"
+```
+
+Creates `resources/js/workflows/PressWorkflowListView.vue` and `app/Workflows/Views/PressListView.php` (`Contracts\QueueView`), registers the page in `cp.js` and declares it with `'type' => 'queue'` under `views`. Pick it in the graph editor under **Listing page**. The template puts your own part above the addon's unchanged post listing (`pages.Queue` with every base prop); replace either.
+
+The listing page's base props are those of the built-in page: `workflow`, `workflowName`, `listingHeading`, `listingUrl`, `columns`, `myColumns`, `filters`, `collections`, `creates`, `stateColors`, `stateLabels`, plus `view`. `QueueView::props(QueueViewContext $context)` adds your own data; `$context` holds `workflow`, `definition`, `props`, `request` and `user`.
+
+`metadata.views.queue` still takes `true`/`false`: `true` is `default`, `false` is `none`.
+
+## Dashboard widgets of your own
+
+```bash
+php artisan workflows:make-widget press_queue --label="Press"
+```
+
+Creates `app/Widgets/PressQueueWidget.php` and `resources/js/workflows/PressQueueWidget.vue` and registers the component in `cp.js`. The class extends `TakepartMedia\Workflows\Widgets\WorkflowWidget` and so gets the rows of the built-in cards for the signed-in user: `assignedToMe()`, `createdByMe()`, `watchedByMe()`. They are already filtered to the widget's `workflows` and to the workflows that show up in widgets. The card renders them with `PersonalWidgetRow` and `WidgetPagination`. Put the widget on the dashboard in `config/statamic/cp.php → widgets`:
+
+```php
+['type' => 'press_queue', 'width' => 50, 'limit' => 7, 'workflows' => ['postmanager']],
+```
 
 ## The config
 
@@ -106,7 +130,9 @@ The addon provides its building blocks under `Statamic.$workflows`, so a page of
 | `components.ContentBlocks` | Content blocks (`blocks`; commentable with `commentable` and the functions from `useComments()`) |
 | `components.CommentsMargin`, `components.CommentsPopover` | Comment margin and popover (`comments` = what `useComments()` returns) |
 | `components.WorkflowHistory` | History (`history`, `historyDiffUrlTemplate`) |
-| `pages.Instance` | The whole default summary, to embed it |
+| `components.PersonalWidgetRow`, `components.WidgetPagination` | A row of the dashboard cards and its pager |
+| `pages.Instance`, `pages.Queue` | The whole default summary or post listing, to embed it |
+| `useClientPagination(items, perPage)` | Paging through a list: `page`, `pageItems`, `meta` |
 | `useComments(options)` | State and API of the comments, as on the summary |
 | `states.humanize`, `states.stateColor`, `states.registerStateColors`, `states.registerStateLabels` | Names and colours of the places |
 | `applyTransition({ action, url, axios })`, `canApplyDirectly(action)` | Run a transition |

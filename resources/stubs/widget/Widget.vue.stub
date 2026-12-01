@@ -1,0 +1,39 @@
+<template>
+    <!--
+        {{ label }} — a dashboard widget about workflow posts (workflows:make-widget).
+        Registered in resources/js/cp.js as Statamic.component('{{ component_tag }}', …);
+        its data comes from app/Widgets/{{ class }}.php.
+    -->
+    <Widget :title="title" class="h-full">
+        <div v-if="rows.length">
+            <PersonalWidgetRow v-for="row in pageItems" :key="row.url" :row="row" />
+        </div>
+        <Description v-else class="flex flex-1 items-center justify-center py-6 text-center">
+            {{ __('Nothing to show') }}
+        </Description>
+
+        <template #footer>
+            <WidgetPagination :meta="meta" @page-selected="setPage" />
+        </template>
+    </Widget>
+</template>
+
+<script setup>
+import { Description, Widget } from '@statamic/cms/ui';
+
+// The addon's building blocks (Statamic.$workflows, see docs/en/extending/views.md).
+const { components, useClientPagination } = window.Statamic.$workflows;
+const { PersonalWidgetRow, WidgetPagination } = components;
+
+const props = defineProps({
+    title: { type: String, default: '' },
+    rows: { type: Array, default: () => [] },
+    limit: { type: Number, default: 7 },
+});
+
+const { page, pageItems, meta } = useClientPagination(() => props.rows, () => props.limit);
+
+function setPage(value) {
+    page.value = value;
+}
+</script>

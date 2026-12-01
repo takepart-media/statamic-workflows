@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Widgets;
+
+use TakepartMedia\Workflows\Widgets\WorkflowWidget;
+
+/**
+ * {{ label }} — a dashboard widget about workflow posts (workflows:make-widget).
+ *
+ * Put it on the dashboard in config/statamic/cp.php → widgets:
+ *
+ *     ['type' => '{{ handle }}', 'width' => 50, 'limit' => 7, 'workflows' => ['postmanager']],
+ *
+ * The rows come from WorkflowWidget: assignedToMe(), createdByMe(),
+ * watchedByMe() — or build your own.
+ */
+class {{ class }} extends WorkflowWidget
+{
+    protected static $handle = '{{ handle }}';
+
+    public function component()
+    {
+        return [
+            'name' => '{{ component_tag }}',
+            'props' => [
+                'title' => '{{ label }}',
+                'rows' => $this->assignedToMe()->all(),
+                'limit' => (int) $this->config('limit', 7),
+            ],
+        ];
+    }
+}

@@ -76,6 +76,7 @@ use TakepartMedia\Workflows\Support\Modules;
 use TakepartMedia\Workflows\Workflow\Views\InstanceViewContext;
 use TakepartMedia\Workflows\Workflow\Views\InstanceViews;
 use TakepartMedia\Workflows\Workflow\Views\WorkflowViews;
+use TakepartMedia\Workflows\Workflow\Views\QueueViewContext;
 
 /**
  * Serves the CP workflow manager: listings, the instance summary, and the
@@ -2732,7 +2733,7 @@ class WorkflowController extends CpController
         $collections = $raw['collections'] ?? [];
         $create = $this->createOptions($name, $raw);
 
-        return Inertia::render('WorkflowsQueue', [
+        $props = [
             'currentUser' => $this->currentUserName(),
             'workflow' => [
                 'name' => $name,
@@ -2764,7 +2765,25 @@ class WorkflowController extends CpController
                 : [['workflow' => $name, 'label' => app(SubjectLinks::class)->workflowLabel($name)] + $create],
             'stateColors' => $loader->placeColors(),
             'stateLabels' => $loader->placeLabels(),
-        ]);
+        ];
+
+        // A project's own listing page (`metadata.views.queue: <handle>`): its
+        // component, the base props above and whatever its class adds.
+        $view = WorkflowViews::queueView($raw);
+        $custom = InstanceViews::ofType(InstanceViews::TYPE_QUEUE)[$view] ?? null;
+        if ($custom !== null && ! $custom['built_in'] && $custom['component'] !== null) {
+            $extra = InstanceViews::queueInstance($view)?->props(new QueueViewContext(
+                workflow: $name,
+                definition: $raw,
+                props: $props,
+                request: request(),
+                user: User::current(),
+            )) ?? [];
+
+            return Inertia::render($custom['component'], [...$props, ...$extra, 'view' => $view]);
+        }
+
+        return Inertia::render('WorkflowsQueue', $props);
     }
 
     /**

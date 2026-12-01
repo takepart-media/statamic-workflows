@@ -1,0 +1,23 @@
+<?php
+
+namespace {{ namespace }};
+
+use TakepartMedia\Workflows\Contracts\QueueView;
+use TakepartMedia\Workflows\Workflow\Views\QueueViewContext;
+
+/**
+ * Extra props for the "{{ label }}" listing page ({{ component }}.vue).
+ *
+ * The page already gets the base props of the addon's listing page; what this
+ * returns is merged on top. $context holds the workflow, its definition, the
+ * base props, the request and the user. Keep it cheap and read-only.
+ */
+class {{ class }} implements QueueView
+{
+    public function props(QueueViewContext $context): array
+    {
+        return [
+            // 'example' => …,
+        ];
+    }
+}

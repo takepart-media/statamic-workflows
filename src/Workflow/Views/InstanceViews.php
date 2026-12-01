@@ -3,6 +3,7 @@
 namespace TakepartMedia\Workflows\Workflow\Views;
 
 use TakepartMedia\Workflows\Contracts\InstanceView;
+use TakepartMedia\Workflows\Contracts\QueueView;
 use TakepartMedia\Workflows\Support\Modules;
 
 /**
@@ -41,15 +42,31 @@ final class InstanceViews
     private static array $memo = [];
 
     /**
-     * @return array<string, array{handle: string, label: string, component: string|null, class: class-string<InstanceView>|null, workflows: array<int, string>|null, built_in: bool}>
+     * The detail views (declarations without `type`, or `type: detail`).
+     *
+     * @return array<string, array{handle: string, label: string, component: string|null, class: class-string|null, workflows: array<int, string>|null, built_in: bool}>
      */
     public static function all(): array
     {
-        // Project modules first; the project's own config wins on a handle.
-        $config = [...Modules::declarations('views'), ...(array) config('workflows.views', [])];
-        $key = md5(serialize([$config, Modules::localization()]));
+        return self::ofType(self::TYPE_DETAIL);
+    }
 
-        return self::$memo[$key] ??= self::resolve($config);
+    public const TYPE_DETAIL = 'detail';
+
+    public const TYPE_QUEUE = 'queue';
+
+    /**
+     * Every view of one type: built-in first, then the project modules', then
+     * the project config's (which wins on a handle both declare).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function ofType(string $type): array
+    {
+        $config = [...Modules::declarations('views'), ...(array) config('workflows.views', [])];
+        $key = md5(serialize([$config, Modules::localization(), $type]));
+
+        return self::$memo[$key] ??= self::resolve($config, $type);
     }
 
     public static function find(string $handle): ?array
@@ -64,9 +81,9 @@ final class InstanceViews
      *
      * @return array<string, array<string, mixed>>
      */
-    public static function forWorkflow(string $workflow, bool $localization): array
+    public static function forWorkflow(string $workflow, bool $localization, string $type = self::TYPE_DETAIL): array
     {
-        return array_filter(self::all(), function (array $view) use ($workflow, $localization) {
+        return array_filter(self::ofType($type), function (array $view) use ($workflow, $localization) {
             if ($view['handle'] === self::TRANSLATION) {
                 return $localization;
             }
@@ -84,7 +101,15 @@ final class InstanceViews
     {
         $class = self::find($handle)['class'] ?? null;
 
-        return $class ? app($class) : null;
+        return $class && is_subclass_of($class, InstanceView::class) ? app($class) : null;
+    }
+
+    /** A project listing page's props class, if it has one. */
+    public static function queueInstance(string $handle): ?QueueView
+    {
+        $class = self::ofType(self::TYPE_QUEUE)[$handle]['class'] ?? null;
+
+        return $class && is_subclass_of($class, QueueView::class) ? app($class) : null;
     }
 
     public static function flush(): void
@@ -96,22 +121,30 @@ final class InstanceViews
      * @param  array<mixed>  $config
      * @return array<string, array<string, mixed>>
      */
-    private static function resolve(array $config): array
+    private static function resolve(array $config, string $type): array
     {
-        $views = [
-            self::DEFAULT => self::entry(self::DEFAULT, __('workflows::messages.view_detail_default'), 'WorkflowsInstance'),
-        ];
+        if ($type === self::TYPE_QUEUE) {
+            $views = [
+                self::DEFAULT => self::entry(self::DEFAULT, __('workflows::messages.view_queue_default'), 'WorkflowsQueue'),
+                self::NONE => self::entry(self::NONE, __('workflows::messages.view_queue_none'), null),
+            ];
+        } else {
+            $views = [
+                self::DEFAULT => self::entry(self::DEFAULT, __('workflows::messages.view_detail_default'), 'WorkflowsInstance'),
+            ];
 
-        if (Modules::localization()) {
-            $views[self::TRANSLATION] = self::entry(self::TRANSLATION, __('workflows::messages.view_detail_translation'), 'WorkflowsTranslationInstance');
+            if (Modules::localization()) {
+                $views[self::TRANSLATION] = self::entry(self::TRANSLATION, __('workflows::messages.view_detail_translation'), 'WorkflowsTranslationInstance');
+            }
+
+            $views[self::NONE] = self::entry(self::NONE, __('workflows::messages.view_detail_none'), null);
         }
-
-        $views[self::NONE] = self::entry(self::NONE, __('workflows::messages.view_detail_none'), null);
 
         foreach ($config as $handle => $declaration) {
             if (! is_string($handle) || $handle === '' || isset($views[$handle])
                 || in_array($handle, [self::DEFAULT, self::TRANSLATION, self::NONE], true)
-                || ! is_array($declaration)) {
+                || ! is_array($declaration)
+                || ($declaration['type'] ?? self::TYPE_DETAIL) !== $type) {
                 continue;
             }
 
@@ -121,7 +154,8 @@ final class InstanceViews
             }
 
             $class = $declaration['class'] ?? null;
-            if ($class !== null && (! is_string($class) || ! class_exists($class) || ! is_subclass_of($class, InstanceView::class))) {
+            $contract = $type === self::TYPE_QUEUE ? QueueView::class : InstanceView::class;
+            if ($class !== null && (! is_string($class) || ! class_exists($class) || ! is_subclass_of($class, $contract))) {
                 $class = null;
             }
 

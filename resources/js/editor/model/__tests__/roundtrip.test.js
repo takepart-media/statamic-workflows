@@ -277,6 +277,9 @@ describe('metadata cleanup', () => {
         expect(serialize(normalize({ metadata: { views: { queue: true, widgets: true } } })).metadata).not.toHaveProperty('views');
         expect(serialize(normalize({ metadata: { views: { detail: 'none', queue: false, widgets: true, extra: 1 } } })).metadata.views)
             .toEqual({ detail: 'none', queue: false });
+        expect(serialize(normalize({ metadata: { views: { queue: 'default' } } })).metadata).not.toHaveProperty('views');
+        expect(serialize(normalize({ metadata: { views: { queue: 'none' } } })).metadata.views).toEqual({ queue: false });
+        expect(serialize(normalize({ metadata: { views: { queue: 'press_list' } } })).metadata.views).toEqual({ queue: 'press_list' });
     });
 
     it('sends revisions only as a real choice', () => {

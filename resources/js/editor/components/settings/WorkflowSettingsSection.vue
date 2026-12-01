@@ -57,12 +57,20 @@
                         @update:model-value="(v) => setView('detail', v === defaultDetailView ? null : v)"
                     />
                 </ProblemField>
-                <Field
+                <ProblemField
                     :label="__('workflows::messages.settings_field_view_queue')"
                     :instructions="__('workflows::messages.settings_field_view_queue_hint')"
+                    path="metadata.views.queue"
                 >
-                    <Checkbox solo :model-value="views.queue !== false" @update:model-value="(v) => setView('queue', v ? null : false)" />
-                </Field>
+                    <!-- true/false is the switch's first form; stored now as a
+                         handle, with `none` written as false (Views\WorkflowViews). -->
+                    <Select
+                        adaptive-width
+                        :model-value="queueView"
+                        :options="editor.options.queueViewOptions ?? []"
+                        @update:model-value="(v) => setView('queue', v === 'default' ? null : v === 'none' ? false : v)"
+                    />
+                </ProblemField>
                 <Field
                     :label="__('workflows::messages.settings_field_view_widgets')"
                     :instructions="__('workflows::messages.settings_field_view_widgets_hint')"
@@ -733,6 +741,11 @@ const setMeta = (key, value) => editor.api.updateWorkflow({ metadata: { [key]: v
 // metadata.views — only what differs from the default is stored (null = default).
 const views = computed(() => meta.value.views ?? {});
 const defaultDetailView = computed(() => (isLocalization.value ? 'translation' : 'default'));
+const queueView = computed(() => {
+    const stored = views.value.queue;
+    if (stored === false) return 'none';
+    return typeof stored === 'string' && stored ? stored : 'default';
+});
 const detailViewOptions = computed(() =>
     (editor.options.viewOptions ?? [])
         .filter((o) => o.value !== 'translation' || defaultDetailView.value === 'translation')

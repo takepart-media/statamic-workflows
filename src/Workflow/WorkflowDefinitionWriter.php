@@ -1654,9 +1654,20 @@ class WorkflowDefinitionWriter
                 }
             }
 
-            foreach (['queue', 'widgets'] as $key) {
-                if (array_key_exists($key, $views) && ! is_bool($views[$key])) {
-                    $this->fail('views_invalid');
+            if (array_key_exists('widgets', $views) && ! is_bool($views['widgets'])) {
+                $this->fail('views_invalid');
+            }
+
+            // The listing page: true/false, or a view handle (`default`, `none`,
+            // a project listing view offered to this workflow).
+            $queue = $views['queue'] ?? null;
+            if ($queue !== null && ! is_bool($queue)) {
+                $allowedQueues = InstanceViews::forWorkflow((string) ($definition['name'] ?? ''), false, InstanceViews::TYPE_QUEUE);
+                if (! is_string($queue) || ! isset($allowedQueues[$queue])) {
+                    $this->fail('view_queue_unknown', [
+                        'value' => is_string($queue) ? $queue : gettype($queue),
+                        'known' => implode(', ', array_keys($allowedQueues)),
+                    ], 'metadata.views.queue');
                 }
             }
 

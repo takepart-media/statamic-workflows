@@ -192,7 +192,9 @@ export function serializeMetadata(source) {
     if (metadata.views && typeof metadata.views === 'object') {
         const views = {};
         if (metadata.views.detail) views.detail = metadata.views.detail;
-        if (metadata.views.queue === false) views.queue = false;
+        // `none` is written as false, the switch's first form; `default`/true drop out.
+        if (metadata.views.queue === false || metadata.views.queue === 'none') views.queue = false;
+        else if (typeof metadata.views.queue === 'string' && metadata.views.queue && metadata.views.queue !== 'default') views.queue = metadata.views.queue;
         if (metadata.views.widgets === false) views.widgets = false;
         if (Object.keys(views).length) metadata.views = views;
         else delete metadata.views;

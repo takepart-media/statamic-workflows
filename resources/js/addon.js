@@ -17,12 +17,15 @@ import { bardCommentMarks, commentFromEditor } from './components/comments/bardC
 import { entrySaved, hasComposer } from './components/comments/editorMarks.js'
 import WorkflowProgress from './components/WorkflowProgress.vue'
 import WorkflowHistory from './components/WorkflowHistory.vue'
+import PersonalWidgetRow from './components/PersonalWidgetRow.vue'
+import WidgetPagination from './components/WidgetPagination.vue'
 import ContentBlocks from './components/ContentBlocks.vue'
 import CommentsMargin from './components/comments/CommentsMargin.vue'
 import CommentsPopover from './components/comments/CommentsPopover.vue'
 import { useComments } from './components/comments/useComments.js'
 import { humanize, registerStateColors, registerStateLabels, stateColor } from './support/states.js'
 import { applyTransition, canApplyDirectly } from './support/applyTransition.js'
+import { useClientPagination } from './support/pagination'
 
 // The addon's building blocks for a project's own pages (a detail view from
 // `php artisan workflows:make-view`, see docs/en/extending/views.md). Set
@@ -30,9 +33,10 @@ import { applyTransition, canApplyDirectly } from './support/applyTransition.js'
 // A stable surface: what is in here is documented, everything else stays
 // internal.
 window.Statamic.$workflows = {
-    components: { WorkflowProgress, WorkflowHistory, ContentBlocks, CommentsMargin, CommentsPopover },
-    pages: { Instance: WorkflowInstanceDetail },
+    components: { WorkflowProgress, WorkflowHistory, ContentBlocks, CommentsMargin, CommentsPopover, PersonalWidgetRow, WidgetPagination },
+    pages: { Instance: WorkflowInstanceDetail, Queue: WorkflowQueue },
     useComments,
+    useClientPagination,
     states: { humanize, registerStateColors, registerStateLabels, stateColor },
     applyTransition,
     canApplyDirectly,

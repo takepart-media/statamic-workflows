@@ -24,6 +24,7 @@ use TakepartMedia\Workflows\Workflow\DefinitionLoader;
 use TakepartMedia\Workflows\Support\Modules;
 use TakepartMedia\Workflows\Console\MakeModuleCommand;
 use TakepartMedia\Workflows\Console\MakeViewCommand;
+use TakepartMedia\Workflows\Console\MakeWidgetCommand;
 
 class ServiceProvider extends AddonServiceProvider
 {
@@ -35,6 +36,7 @@ class ServiceProvider extends AddonServiceProvider
         InstallCommand::class,
         MakeModuleCommand::class,
         MakeViewCommand::class,
+        MakeWidgetCommand::class,
         MakeWorkflowCommand::class,
         PollPlainLanguageCommand::class,
         PruneStatesCommand::class,

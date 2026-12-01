@@ -32,6 +32,11 @@ All notable changes to this addon. The format is based on
   the graph editor, and boots whatever else it needs.
   `php artisan workflows:make-module` scaffolds one. See
   `docs/en/extending/modules.md`.
+- **Listing pages and widgets of your own.** `metadata.views.queue` also
+  takes a project listing page (`'type' => 'queue'` under `views`,
+  `Contracts\QueueView` for extra props; `workflows:make-view --type=queue`).
+  `Widgets\WorkflowWidget` gives a project widget the rows of the built-in
+  cards, and `workflows:make-widget` scaffolds one.
 
 ## [1.4.0] - 2026-12-01
 

@@ -645,6 +645,10 @@ class WorkflowSettingsController extends CpController
                 ->map(fn (array $view) => ['value' => $view['handle'], 'label' => $view['label']])
                 ->values()
                 ->all(),
+            'queueViewOptions' => collect(InstanceViews::forWorkflow($workflow, false, InstanceViews::TYPE_QUEUE))
+                ->map(fn (array $view) => ['value' => $view['handle'], 'label' => $view['label']])
+                ->values()
+                ->all(),
             'builtInActionTypes' => [
                 'transition' => TransitionActions::types(),
                 'place' => PlaceActions::types(),

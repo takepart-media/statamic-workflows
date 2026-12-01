@@ -25,6 +25,7 @@ class MakeViewCommand extends Command
     protected $signature = 'workflows:make-view
                             {name : View handle (e.g. press)}
                             {--label= : Name shown in the graph editor (defaults to the handle)}
+                            {--type=detail : detail (the page of one post) or queue (the listing page)}
                             {--workflow=* : Only offer it for these workflows}
                             {--force : Overwrite existing files}
                             {--root= : Project root (defaults to the app base path)}';
@@ -40,12 +41,20 @@ class MakeViewCommand extends Command
             return self::INVALID;
         }
 
+        $type = (string) ($this->option('type') ?: 'detail');
+        if (! in_array($type, ['detail', 'queue'], true)) {
+            $this->error("Unknown view type [{$type}]: detail or queue.");
+
+            return self::INVALID;
+        }
+        $queue = $type === 'queue';
+
         $root = rtrim((string) ($this->option('root') ?: base_path()), '/');
         $label = (string) ($this->option('label') ?: Str::headline($handle));
         $workflows = array_values(array_filter((array) $this->option('workflow')));
         $studly = Str::studly($handle);
-        $class = $studly.'View';
-        $component = $studly.'WorkflowView';
+        $class = $studly.($queue ? 'ListView' : 'View');
+        $component = $studly.($queue ? 'WorkflowListView' : 'WorkflowView');
         $namespace = 'App\\Workflows\\Views';
 
         $vuePath = "{$root}/resources/js/workflows/{$component}.vue";
@@ -67,14 +76,15 @@ class MakeViewCommand extends Command
             '{{ namespace }}' => $namespace,
         ];
 
-        $this->writeStub('view/View.vue.stub', $vuePath, $replace);
-        $this->writeStub('view/View.php.stub', $phpPath, $replace);
+        $this->writeStub($queue ? 'queue/QueueView.vue.stub' : 'view/View.vue.stub', $vuePath, $replace);
+        $this->writeStub($queue ? 'queue/QueueView.php.stub' : 'view/View.php.stub', $phpPath, $replace);
         $this->line("Created {$this->relative($vuePath, $root)}");
         $this->line("Created {$this->relative($phpPath, $root)}");
 
         $this->registerInCpJs("{$root}/resources/js/cp.js", $component, "Statamic.booting(() => Statamic.\$inertia.register('{$component}', {$component}));", $root);
         $this->insertIntoConfig("{$root}/config/workflows.php", 'views', $handle,
             "        '{$handle}' => [\n"
+            .($queue ? "            'type' => 'queue',\n" : '')
             ."            'label' => ".var_export($label, true).",\n"
             ."            'component' => '{$component}',\n"
             ."            'class' => \\{$namespace}\\{$class}::class,\n"
@@ -84,7 +94,8 @@ class MakeViewCommand extends Command
         );
 
         $this->newLine();
-        $this->info("Done. Rebuild the CP assets (npm run build), then pick \"{$label}\" in the graph editor under Settings › General › Detail view.");
+        $where = $queue ? 'Listing page' : 'Detail view';
+        $this->info("Done. Rebuild the CP assets (npm run build), then pick \"{$label}\" in the graph editor under Settings › General › {$where}.");
 
         return self::SUCCESS;
     }
