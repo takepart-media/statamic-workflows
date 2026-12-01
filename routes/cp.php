@@ -118,6 +118,9 @@ Route::post('workflows/api/instances/{id}/assignees', [WorkflowController::class
 Route::post('workflows/api/instances/{id}/transfer', [WorkflowController::class, 'transfer'])->name('workflows.api.transfer');
 Route::post('workflows/api/instances/{id}/state', [WorkflowController::class, 'setState'])->name('workflows.api.state');
 Route::post('workflows/api/posts', [WorkflowController::class, 'storePost'])->name('workflows.api.posts');
+// The comment panel in the entry editor loads through here (the detail pages
+// get the same payload as Inertia props — WorkflowController::commentProps()).
+Route::get('workflows/api/instances/{id}/comments', [WorkflowController::class, 'comments'])->name('workflows.api.comments.index');
 Route::post('workflows/api/instances/{id}/comments', [WorkflowController::class, 'storeComment'])->name('workflows.api.comments');
 Route::post('workflows/api/instances/{id}/comments/read', [WorkflowController::class, 'markCommentsRead'])->name('workflows.api.comments.read');
 Route::delete('workflows/api/instances/{id}/comments/{comment}', [WorkflowController::class, 'deleteComment'])->name('workflows.api.comments.destroy');

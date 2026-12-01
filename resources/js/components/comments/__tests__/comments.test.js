@@ -11,12 +11,14 @@ import {
     mentionQueryAt,
     openCommentCount,
     openHasNew,
+    panelBadge,
     relativeTime,
     removeComments,
     sidebarRows,
     threadCounts,
     threadOf,
     tokenizeBody,
+    unreadPassages,
     upsertComment,
 } from '../comments.js';
 
@@ -233,5 +235,29 @@ describe('list updates', () => {
         expect(upsertComment(list, c('a', { body: 'y' }))[0].body).toBe('y');
         expect(upsertComment(list, c('b'))).toHaveLength(2);
         expect(removeComments([c('a'), c('b'), c('c')], ['a', 'c']).map((x) => x.id)).toEqual(['b']);
+    });
+});
+
+describe('entry editor panel', () => {
+    const comments = [
+        c('r-a', { ref: ref('a'), is_new: true }),
+        c('rep-a', { parent_id: 'r-a', ref: ref('a') }),
+        c('r-b', { ref: ref('b'), is_new: true, resolved: { at: '2026-10-22T10:00:00Z' } }),
+        c('g1'),
+        c('r-c', { ref: ref('c') }),
+        c('r-a2', { ref: ref('a'), is_new: true }),
+    ];
+    const threads = buildThreads(comments, ['a', 'b', 'c']);
+
+    it('counts the comments of open threads only, general ones included', () => {
+        expect(panelBadge(threads)).toEqual({ count: 5, hasNew: true });
+        expect(panelBadge([])).toEqual({ count: 0, hasNew: false });
+        expect(panelBadge(buildThreads([c('r-b', { ref: ref('b'), is_new: true, resolved: { at: 'x' } })], ['b'])))
+            .toEqual({ count: 0, hasNew: false });
+    });
+
+    it('lists each passage with an unread open thread once', () => {
+        expect(unreadPassages(threads)).toEqual(['a']);
+        expect(unreadPassages(null)).toEqual([]);
     });
 });

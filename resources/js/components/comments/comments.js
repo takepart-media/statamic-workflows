@@ -379,3 +379,23 @@ export function removeComments(list, ids) {
 
     return (list || []).filter((c) => !drop.has(c.id));
 }
+
+// ---------------------------------------------------------------------------
+// Entry editor panel (CommentsPanel)
+// ---------------------------------------------------------------------------
+
+/** The header button's badge: comments in OPEN threads, and whether one is unread. */
+export function panelBadge(threads) {
+    const open = (threads || []).filter((t) => !t.resolved);
+
+    return {
+        count: open.reduce((sum, t) => sum + t.comments.length, 0),
+        hasNew: open.some((t) => t.isNew),
+    };
+}
+
+/** Passages with an unread open thread — what opening the panel marks as read
+ *  (it shows every thread at once). General threads are never "new". */
+export function unreadPassages(threads) {
+    return [...new Set((threads || []).filter((t) => !t.resolved && t.isNew && t.uuid).map((t) => t.uuid))];
+}

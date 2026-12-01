@@ -31,7 +31,54 @@
             @click="apply(action)"
         />
         <span v-if="actions.length === 0" class="text-sm text-gray-400">{{ __('workflows::messages.no_actions') }}</span>
+        <!-- The entry's comments (CommentsPanel in a Stack below). The count is
+             the comments of open threads; the dot says one of them is unread. -->
+        <span v-if="props.value?.comments_url" class="relative inline-flex">
+            <Button
+                variant="ghost"
+                icon="mail-chat-bubble-text"
+                :text="commentBadge.count ? String(commentBadge.count) : ''"
+                :aria-label="__('workflows::messages.comments')"
+                :title="commentBadge.hasNew ? __('workflows::messages.comments_panel_unread') : __('workflows::messages.comments')"
+                @click="openComments"
+            />
+            <span
+                v-if="commentBadge.hasNew"
+                class="pointer-events-none absolute top-1 end-1 size-2 rounded-full bg-blue-500 ring-2 ring-white dark:ring-gray-900"
+                aria-hidden="true"
+            />
+        </span>
     </Teleport>
+
+    <!-- Comments: loaded on mount when there are any (they also mark the
+         commented passages in the Bard fields), otherwise when first opened.
+         This Stack only bridges the load; CommentsPanel brings its own. -->
+    <Stack
+        v-if="props.value?.comments_url && !commentsPanel.payload"
+        :open="commentsPanel.open"
+        @update:open="(v) => (commentsPanel.open = v)"
+        :title="__('workflows::messages.comments')"
+        icon="mail-chat-bubble-text"
+        size="narrow"
+    >
+        <div v-if="commentsPanel.error" class="p-4">
+            <Alert variant="error">
+                <p class="text-sm">{{ __('workflows::messages.comments_panel_load_error') }}</p>
+            </Alert>
+        </div>
+        <div v-else class="flex justify-center p-8 text-gray-400">
+            <Icon name="loading" class="size-6 animate-spin" />
+        </div>
+    </Stack>
+    <CommentsPanel
+        v-if="commentsPanel.payload"
+        v-model:open="commentsPanel.open"
+        :payload="commentsPanel.payload"
+        :axios="axios"
+        :marks="!inInlineForm()"
+        :compose="commentsPanel.compose"
+        @badge="(b) => (commentBadge = b)"
+    />
 
     <!-- Assignee picker: opens for a MANUAL `user_assignment` action. Multi-select. Lives at
          the root, no teleport needed.
@@ -230,7 +277,9 @@
 // no slot the addon can fill and no way to override the component. The
 // selectors are coupled to Statamic's current markup — see hijackHeader.
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Alert, Badge, Button, Icon, Modal, ModalTitle, SplitterGroup, SplitterPanel, SplitterResizeHandle, Switch } from '@statamic/cms/ui';
+import { Alert, Badge, Button, Icon, Modal, ModalTitle, SplitterGroup, SplitterPanel, SplitterResizeHandle, Stack, Switch } from '@statamic/cms/ui';
+import CommentsPanel from '../components/comments/CommentsPanel.vue';
+import { setComposer } from '../components/comments/editorMarks.js';
 import { registerStateColors, stateColor } from '../support/states.js';
 
 const props = defineProps({
@@ -268,6 +317,45 @@ const revisionPublish = ref(props.value?.revision_publish ?? null);
 const pending = ref(null);
 const loaded = ref(false);
 const teleportTarget = ref(null);
+// Comment panel: the button's badge starts from the server's bulk counts and
+// follows the loaded threads once the panel has been opened (CommentsPanel).
+const commentBadge = ref({ count: Number(props.value?.comment_count) || 0, hasNew: (Number(props.value?.new_comment_count) || 0) > 0 });
+const commentsPanel = ref({ open: false, loading: false, error: false, payload: null, compose: null });
+
+// New comments from the editor itself — the Bard toolbar button and the `+` on
+// a set (bardCommentMarks.js): open the panel with a composer for that passage.
+// Registered right away, before the Bard fields build their toolbars; an inline
+// publish form gives it up again on mount (its Bard fields are another entry's).
+const releaseComposer = props.value?.comments_url
+    ? setComposer((target) => {
+        commentsPanel.value.compose = { ...target, nonce: Date.now() + Math.random() };
+        openComments();
+    })
+    : () => {};
+
+// Inside an inline publish form (a Stack over the page) — see hijackHeader().
+function inInlineForm() {
+    return !!anchor.value?.closest('[data-ui-stack-content]');
+}
+
+function openComments() {
+    commentsPanel.value.open = true;
+    loadComments();
+}
+
+async function loadComments() {
+    if (commentsPanel.value.payload || commentsPanel.value.loading || !axios || !props.value?.comments_url) return;
+
+    commentsPanel.value.loading = true;
+    commentsPanel.value.error = false;
+    try {
+        commentsPanel.value.payload = (await axios.get(props.value.comments_url)).data;
+    } catch (e) {
+        commentsPanel.value.error = true;
+    } finally {
+        commentsPanel.value.loading = false;
+    }
+}
 // `selected` is a list — the assignee picker is multi-select.
 const picker = ref({ action: null, selected: [], notify: true, saving: false });
 // Target-site picker: opens when a transition declares `needs_site_pick`
@@ -766,6 +854,10 @@ onMounted(async () => {
     // own props, and this screen is not one of them — the fieldtype has its own
     // payload and would otherwise leave the module-level map empty.
     registerStateColors(props.value.state_colors);
+    if (inInlineForm()) releaseComposer();
+    // With comments around, load them right away: the Bard fields mark the
+    // commented passages from them. Not awaited — the header must not wait.
+    if (commentBadge.value.count > 0 && !inInlineForm()) loadComments();
     await loadActions();
     // Statamic mounts the header before this fieldtype in most cases; wait a
     // frame anyway so a query is safe even on slower renders.
@@ -815,6 +907,7 @@ watch(hidesPublishing, () => {
 });
 
 onBeforeUnmount(() => {
+    releaseComposer();
     restoreHeader();
     restoreSitesCard();
 });

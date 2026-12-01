@@ -146,6 +146,19 @@ Super-Admins können „Technische Details“ einschalten, um Feld-Handles und P
 > [!NOTE]
 > Wer Kommentare löschen und als erledigt markieren darf, legst du je Workflow und global fest. Siehe [Berechtigungen](permissions.md).
 
+#### Kommentare im Eintrags-Editor
+
+Auch im normalen Statamic-Editor eines Eintrags siehst du die Kommentare. Neben den Workflow-Buttons oben rechts steht ein Kommentar-Button mit der Zahl der Kommentare in offenen Threads. Ein Punkt zeigt, dass ungelesene dabei sind. Ein Klick öffnet die Kommentare als Liste: Jeder Thread nennt seine Passage, und du kannst antworten, bearbeiten, löschen und Threads erledigen oder wieder öffnen, mit denselben Rechten wie in der Übersicht. Mit „Allgemeiner Kommentar“ schreibst du einen Kommentar ohne Passage. Kommentare an einer Passage oder Textmarkierung schreibst du in der Übersicht; „Im Text ansehen“ führt dorthin, und zwar zum gerade gewählten Thread. Das Öffnen der Liste markiert alle Kommentare als gelesen.
+
+In Bard-Feldern markiert der Editor außerdem, welche Passagen offene Kommentare haben: ein Balken neben dem Textabschnitt oder ein Rahmen um das Set, bei Kommentaren zu einer Textmarkierung zusätzlich der markierte Text. Blau bedeutet, dass ungelesene Kommentare dabei sind. Ein kleiner Zähler an der Passage öffnet die Kommentare bei diesem Thread. Die Markierungen sind nur Anzeige und werden nicht gespeichert; während du schreibst, wandern sie mit dem Text mit. Ein Kommentar zu einer Replicator-Zeile oder einem Bard-Feld innerhalb eines Sets markiert das umgebende Set. Wurden seit dem Kommentar Sets verschoben oder gelöscht, kann die Markierung eines Textabschnitts danebenliegen; Sets treffen immer.
+
+Auch Kommentieren geht direkt im Editor:
+
+- **Text:** Setze den Cursor in einen Textabschnitt oder markiere Text und klicke in der Bard-Toolbar auf „Kommentieren“. Mit einer Markierung wird es ein Kommentar zu genau diesem Text, sonst zur ganzen Passage.
+- **Set:** Fahre mit der Maus über ein Set und klicke auf das „+“ an seiner Oberkante.
+
+Die Kommentare öffnen sich dann mit einem Eingabefeld für diese Passage. Hat die Passage ungespeicherte Änderungen, weist ein Hinweis darauf hin: Der Kommentar bezieht sich auf den zuletzt gespeicherten Text, speichere also am besten zuerst. Ganz neue Passagen lassen sich erst nach dem Speichern kommentieren, Text innerhalb eines Sets nur über das „+“ am Set.
+
 ### Beobachten
 
 „Beobachten“ legt den Eintrag in dein Dashboard-Widget „Beobachtet“. Das ist ein persönliches Lesezeichen und macht dich nicht verantwortlich. Solange du einen Eintrag beobachtest, steht auf dem Button „Beobachtet“; ein weiterer Klick beendet das Beobachten.

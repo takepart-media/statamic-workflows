@@ -6,6 +6,23 @@ All notable changes to this addon. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- **Comments in the entry editor.** A comment button next to the workflow
+  buttons in Statamic's entry editor shows how many comments the open threads
+  hold, with a dot while some are unread, and opens them in a panel: reply,
+  edit, delete, resolve and reopen with the same rights as in the summary,
+  plus general comments. "View in the text" leads to the summary at the
+  selected thread. Loaded from the new `GET workflows/api/instances/{id}/comments`.
+- **Comment marks in Bard fields.** The editor marks which passages have open
+  comments: a bar beside a text run, a frame around a set, the quoted text of
+  a comment on a selection, and a counter that opens the thread. Display only,
+  never saved; the marks follow the text while you write.
+- **Commenting from the editor.** A "Comment" button in the Bard toolbar
+  comments on the passage at the cursor or on the selected text, and a "+" on
+  a set comments on the set. A hint warns when the passage has unsaved
+  changes; brand-new passages can be commented on after saving.
+
 ## [1.3.0] - 2026-11-25
 
 ### Added

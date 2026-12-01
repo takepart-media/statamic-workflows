@@ -299,3 +299,49 @@ it('refuses a negative quote offset', function () {
     postComment($this, $this->alice, ['body' => 'x', 'passage_ref' => 'p1', 'quote' => 'Some', 'quote_offset' => -1])
         ->assertStatus(422);
 });
+
+it('serves the entry editor comment panel the same comments as the detail page', function () {
+    $root = postComment($this, $this->alice, ['body' => 'Root', 'passage_ref' => 'p1', 'passage_handle' => 'body'])->json('data');
+    postComment($this, $this->alice, ['body' => 'General']);
+
+    $json = $this->actingAs($this->bob)
+        ->getJson(commentsUrl('workflows.api.comments.index', $this->entry->id()))
+        ->assertOk()
+        ->json();
+
+    $props = $this->actingAs($this->bob)
+        ->get(cp_route('workflows.show', ['id' => $this->entry->id(), 'workflow' => 'simple']))
+        ->viewData('page')['props'];
+
+    foreach (['comments', 'commentUrl', 'commentReadUrl', 'commentDeleteUrlTemplate', 'commentUpdateUrlTemplate',
+        'commentResolveUrlTemplate', 'commentReopenUrlTemplate', 'currentUser', 'mentionableUsers'] as $key) {
+        expect($json[$key])->toEqual($props[$key]);
+    }
+
+    expect(collect($json['comments'])->pluck('id')->all())->toContain($root['id'])
+        ->and($json['instanceUrl'])->toContain($this->entry->id())
+        // The passages the detail page shows, reduced to what the panel labels by.
+        ->and($json['blocks'])->toBe(collect($props['content'])->map(fn ($b) => [
+            'uuid' => $b['uuid'], 'container' => $b['container'] ?? null, 'handle' => $b['handle'] ?? null, 'label' => $b['label'] ?? null,
+        ])->all());
+});
+
+it('answers the comment panel with a 404 for an unknown subject', function () {
+    $this->actingAs($this->alice)
+        ->getJson(cp_route('workflows.api.comments.index', ['id' => 'nope', 'workflow' => 'simple']))
+        ->assertNotFound();
+});
+
+it('seeds the editor panel with the comment URL and badge counts', function () {
+    postComment($this, $this->alice, ['body' => 'Root', 'passage_ref' => 'p1']);
+    postComment($this, $this->alice, ['body' => 'Second', 'passage_ref' => 'p1']);
+
+    $field = (new Statamic\Fields\Field('workflow_actions', ['type' => 'workflow_actions']))->setParent($this->entry);
+
+    $this->actingAs($this->bob);
+    $data = $field->fieldtype()->preProcess(null);
+
+    expect($data['comments_url'])->toBe(commentsUrl('workflows.api.comments.index', $this->entry->id()))
+        ->and($data['comment_count'])->toBe(2)
+        ->and($data['new_comment_count'])->toBe(2);
+});

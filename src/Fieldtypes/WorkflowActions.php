@@ -11,6 +11,7 @@ use Statamic\Fields\Fieldtype;
 use TakepartMedia\Workflows\Workflow\DefinitionLoader;
 use TakepartMedia\Workflows\Workflow\InstanceUrl;
 use TakepartMedia\Workflows\Workflow\RevisionPublishers;
+use TakepartMedia\Workflows\Workflow\WorkflowCommentStore;
 use TakepartMedia\Workflows\Workflow\WorkflowResolver;
 
 /**
@@ -89,6 +90,8 @@ class WorkflowActions extends Fieldtype
         $allowPublish = $current !== null
             && ($raw['places'][$current]['metadata']['allow_publish'] ?? false) === true;
 
+        $comments = app(WorkflowCommentStore::class);
+
         return [
             'entry_id' => $id,
             'workflow' => $workflow,
@@ -130,6 +133,14 @@ class WorkflowActions extends Fieldtype
             // page reload so the redaktion sees the full History + Actions
             // rather than a stale entry editor.
             'workflow_url' => app(InstanceUrl::class)->for($id, $workflow),
+            // The comment panel next to the transitions: loaded on demand from
+            // here (WorkflowController::comments()). The two counts only seed the
+            // header button's badge before that first load — bulk numbers, so a
+            // comment on a since-removed passage can still count until the panel
+            // has loaded and recounts from the real threads.
+            'comments_url' => cp_route('workflows.api.comments.index', ['id' => $id, 'workflow' => $workflow]),
+            'comment_count' => (int) ($comments->countBySubject($workflow)[$id] ?? 0),
+            'new_comment_count' => (int) ($comments->newCountBySubject($user?->id(), $workflow)[$id] ?? 0),
             // A localization workflow owns which sites an entry lives in — that
             // runs through transfer(), not through Statamic's Sites card. The
             // card is a locally-registered component behind a `localizations.length

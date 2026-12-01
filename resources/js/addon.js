@@ -13,6 +13,8 @@ import WatchedWidget from './components/WatchedWidget.vue'
 import QueueStatsWidget from './components/QueueStatsWidget.vue'
 import WorkflowStatusWidget from './components/WorkflowStatusWidget.vue'
 import WorkflowsOverviewWidget from './components/WorkflowsOverviewWidget.vue'
+import { bardCommentMarks, commentFromEditor } from './components/comments/bardCommentMarks.js'
+import { entrySaved, hasComposer } from './components/comments/editorMarks.js'
 
 Statamic.booting(() => {
     Statamic.$inertia.register('WorkflowsQueue', WorkflowQueue)
@@ -31,6 +33,28 @@ Statamic.booting(() => {
     // the entry editor and hides the native publish button for non-privileged
     // users. Panel lives in a blueprint section, driven by preProcess payload.
     Statamic.component('workflow_actions-fieldtype', WorkflowActionsFieldtype)
+
+    // Comment marks inside Bard fields of the entry editor: which passages carry
+    // open comments, fed by the comment panel of that fieldtype (editorMarks.js).
+    // Decorations only — nothing reaches the saved value.
+    Statamic.$bard?.addExtension(bardCommentMarks)
+    // …and the toolbar button that writes one: about the passage at the cursor,
+    // or about the selected text. Returned as is, not through `button()`, so it
+    // needs no entry in a field's `buttons` config; only offered while the entry
+    // has a comment panel (a workflow collection, the main editor).
+    Statamic.$bard?.buttons(() => ({
+        name: 'workflowcomment',
+        text: __('workflows::messages.comment_editor_button'),
+        svg: 'mail-chat-bubble-text',
+        condition: () => hasComposer(),
+        command: (editor) => commentFromEditor(editor),
+    }))
+    // After a save the editor's structure is the saved one again — passages are
+    // counted afresh and nothing is "unsaved" (bardCommentMarks.js).
+    Statamic.$hooks?.on('entry.saved', (resolve, reject, payload) => {
+        entrySaved(payload)
+        resolve()
+    })
 
     // Dashboard widget for `workflows_user_header`, so it can use the CP's own
     // `Avatar` component instead of a Blade-rendered initials circle.

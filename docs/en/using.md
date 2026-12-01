@@ -146,6 +146,19 @@ Super admins can switch on "Technical details" to see field handles and passage 
 > [!NOTE]
 > Who may delete and resolve comments is configured per workflow and globally. See [Permissions](permissions.md).
 
+#### Comments in the entry editor
+
+The comments also show in Statamic's regular entry editor. Next to the workflow buttons at the top right there is a comment button with the number of comments in open threads; a dot means some are unread. Clicking it opens the comments as a list: every thread names its passage, and you can reply, edit, delete, and resolve or reopen threads, with the same rights as in the summary. "General comment" writes a comment without a passage. Comments on a passage or a text selection are written in the summary; "View in the text" takes you there, at the thread you have selected. Opening the list marks every comment as read.
+
+In Bard fields the editor also marks which passages have open comments: a bar beside the text run or a frame around the set, plus the marked text for a comment on a selection. Blue means some comments are unread. A small counter at the passage opens the comments at that thread. The marks are display only and never saved; they follow the text while you write. A comment on a Replicator row or on a Bard field inside a set marks the enclosing set. If sets were moved or deleted since the comment was written, the mark of a text run can land next to it; sets always match.
+
+You can also comment right in the editor:
+
+- **Text:** put the cursor in a text run or select text and click "Comment" in the Bard toolbar. With a selection the comment is about exactly that text, otherwise about the whole passage.
+- **Set:** hover over a set and click the "+" on its top edge.
+
+The comments then open with a composer for that passage. If the passage has unsaved changes, a hint says so: the comment refers to the last saved text, so best save first. Brand-new passages can only be commented on after saving, text inside a set only through the "+" on the set.
+
 ### Watching
 
 "Watch" adds the entry to your "Watched" dashboard widget. It is a personal bookmark: it doesn't make you responsible. While you watch an entry, the button reads "Watching"; click it again to stop watching.

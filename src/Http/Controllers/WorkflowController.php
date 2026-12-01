@@ -2951,6 +2951,72 @@ class WorkflowController extends CpController
         return is_string($place) && $place !== '' && $current === $place;
     }
 
+    /**
+     * Everything a comments client needs: the comments in display shape, the
+     * write URLs and who is writing / may be mentioned. Shared by the instance
+     * detail pages (Inertia props) and the entry editor's comment panel
+     * (comments()), so the two can never drift apart.
+     *
+     * @return array<string, mixed>
+     */
+    private function commentProps($entry, string $id, string $workflow): array
+    {
+        return [
+            'comments' => $this->commentsFor($id, $workflow),
+            'commentUrl' => cp_route('workflows.api.comments', ['id' => $id, 'workflow' => $workflow]),
+            // Named routes, not `commentUrl` with a suffix glued on. `commentUrl`
+            // ends in `?workflow=<name>`, so `${commentUrl}/read` puts the path
+            // segment INSIDE the query string — the request then lands on
+            // storeComment() and fails validation, and the delete lands on a
+            // POST-only route. Both failures were swallowed by the client's catch,
+            // which is why read markers never actually persisted.
+            'commentReadUrl' => cp_route('workflows.api.comments.read', ['id' => $id, 'workflow' => $workflow]),
+            'commentDeleteUrlTemplate' => cp_route('workflows.api.comments.destroy', ['id' => $id, 'comment' => '__COMMENT__', 'workflow' => $workflow]),
+            'commentUpdateUrlTemplate' => cp_route('workflows.api.comments.update', ['id' => $id, 'comment' => '__COMMENT__', 'workflow' => $workflow]),
+            'commentResolveUrlTemplate' => cp_route('workflows.api.comments.resolve', ['id' => $id, 'comment' => '__COMMENT__', 'workflow' => $workflow]),
+            'commentReopenUrlTemplate' => cp_route('workflows.api.comments.reopen', ['id' => $id, 'comment' => '__COMMENT__', 'workflow' => $workflow]),
+            // Who is writing (avatar in the composer) and whom they may @-mention —
+            // the same list storeComment()/updateComment() validate `mentions` against.
+            'currentUser' => ($me = User::current()) ? $this->commentUserSummary($me) : null,
+            'mentionableUsers' => $this->mentionableUsers($entry),
+        ];
+    }
+
+    /**
+     * The comments of one subject as JSON, for the comment panel in the entry
+     * editor (WorkflowActions fieldtype). The same payload the detail page gets
+     * as props, plus the passage labels (`blocks`) the panel groups and titles
+     * threads by, and the detail page URL for "view in the text". Read access is
+     * gated on the entry's site like every other per-entry action.
+     */
+    public function comments(Request $request, string $id)
+    {
+        $entry = Subjects::find($id);
+        abort_if($entry === null, 404);
+
+        $workflow = $this->workflowFor($entry, $request->query('workflow'));
+        abort_if($workflow === null, 404);
+        abort_unless($this->canAccessEntrySite($entry), 403);
+
+        $blocks = $entry instanceof EloquentSubject ? [] : collect(app(EntryContentPreview::class)->blocks($entry, $workflow))
+            ->map(fn (array $block) => [
+                'uuid' => $block['uuid'],
+                // The enclosing passage: a comment on something the editor cannot
+                // mark (a Replicator row, a nested Bard) marks this one instead.
+                'container' => $block['container'] ?? null,
+                'handle' => $block['handle'] ?? null,
+                'label' => $block['label'] ?? null,
+            ])
+            ->values()
+            ->all();
+
+        return response()->json([
+            ...$this->commentProps($entry, $id, $workflow),
+            'blocks' => $blocks,
+            'instanceUrl' => $this->instanceUrl($id, $workflow),
+        ]);
+    }
+
     private function buildInstancePayload(Request $request, string $id): array
     {
         // Honour an explicitly requested workflow (e.g. the translation manager)
@@ -3028,26 +3094,10 @@ class WorkflowController extends CpController
             'canViewHistory' => $canViewHistory,
             'history' => $canViewHistory ? $this->entryHistory($id, $workflow) : [],
             'historyDiffUrlTemplate' => cp_route('workflows.api.history.diff', ['id' => $id, 'event' => '__EVENT__']),
-            'comments' => $this->commentsFor($id, $workflow),
-            'commentUrl' => cp_route('workflows.api.comments', ['id' => $id, 'workflow' => $workflow]),
-            // Named routes, not `commentUrl` with a suffix glued on. `commentUrl`
-            // ends in `?workflow=<name>`, so `${commentUrl}/read` puts the path
-            // segment INSIDE the query string — the request then lands on
-            // storeComment() and fails validation, and the delete lands on a
-            // POST-only route. Both failures were swallowed by the client's catch,
-            // which is why read markers never actually persisted.
-            'commentReadUrl' => cp_route('workflows.api.comments.read', ['id' => $id, 'workflow' => $workflow]),
+            ...$this->commentProps($entry, $id, $workflow),
             // The bookmark button in the header — see watch()/unwatch().
             'watching' => app(WorkflowWatchStore::class)->isWatching(User::current()?->id(), $id, $workflow),
             'watchUrl' => cp_route('workflows.api.watch', ['id' => $id, 'workflow' => $workflow]),
-            'commentDeleteUrlTemplate' => cp_route('workflows.api.comments.destroy', ['id' => $id, 'comment' => '__COMMENT__', 'workflow' => $workflow]),
-            'commentUpdateUrlTemplate' => cp_route('workflows.api.comments.update', ['id' => $id, 'comment' => '__COMMENT__', 'workflow' => $workflow]),
-            'commentResolveUrlTemplate' => cp_route('workflows.api.comments.resolve', ['id' => $id, 'comment' => '__COMMENT__', 'workflow' => $workflow]),
-            'commentReopenUrlTemplate' => cp_route('workflows.api.comments.reopen', ['id' => $id, 'comment' => '__COMMENT__', 'workflow' => $workflow]),
-            // Who is writing (avatar in the composer) and whom they may @-mention —
-            // the same list storeComment()/updateComment() validate `mentions` against.
-            'currentUser' => ($me = User::current()) ? $this->commentUserSummary($me) : null,
-            'mentionableUsers' => $this->mentionableUsers($entry),
             // Set only when this version is behind the post it belongs to — the same
             // predicate as the „veraltet" marker in the listings, so the notice and
             // the badge can never contradict each other. Carries both dates,
