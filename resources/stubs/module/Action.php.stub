@@ -1,0 +1,22 @@
+<?php
+
+namespace {{ namespace }};
+
+use TakepartMedia\Workflows\Contracts\WorkflowAction;
+use TakepartMedia\Workflows\Workflow\ActionContext;
+
+/**
+ * What the "{{ label }}" action does when its transition (or place) runs.
+ *
+ * $context: entry (or model), workflow, scope, handle, from, to, the values
+ * of the action's fields ($context->value('note')) and the actor's id. Runs
+ * after the transition is written; throw to report a failure.
+ */
+class {{ action_class }} implements WorkflowAction
+{
+    public function handle(ActionContext $context): void
+    {
+        // $settings = app(\TakepartMedia\Workflows\Workflow\DefinitionLoader::class)
+        //     ->raw($context->workflow)['metadata']['{{ handle }}'] ?? [];
+    }
+}

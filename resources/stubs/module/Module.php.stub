@@ -1,0 +1,70 @@
+<?php
+
+namespace {{ namespace }};
+
+use TakepartMedia\Workflows\Modules\Module;
+
+/**
+ * {{ label }} — a module of this project for the workflows addon
+ * (workflows:make-module). Registered in config/workflows.php → modules.
+ *
+ * Override only what the module brings; see docs/en/extending/modules.md.
+ */
+class {{ class }} extends Module
+{
+    public function label(): string
+    {
+        return '{{ label }}';
+    }
+
+    /**
+     * Runs once when the addon boots: listeners, routes, schedules.
+     *
+     *   Event::listen(\TakepartMedia\Workflows\Events\TransitionApplied::class, fn ($e) => …);
+     */
+    public function boot(): void {}
+
+    /**
+     * Actions for the graph editor — same shape as config/workflows.php → actions.
+     */
+    public function actions(): array
+    {
+        return [
+            '{{ handle }}_action' => [
+                'label' => '{{ label }}',
+                'scope' => 'transition',            // or 'place'
+                'handler' => {{ action_class }}::class,
+                // 'guard' => SomeGuard::class,     // Contracts\TransitionGuard: may block the transition
+                // 'fields' => ['note' => ['type' => 'text', 'label' => 'Notiz']],
+                // 'workflows' => ['postmanager'],
+            ],
+        ];
+    }
+
+    // public function mailTypes(): array { return ['{{ handle }}_sent' => ['label' => '…']]; }
+    // public function views(): array { return ['{{ handle }}' => ['label' => '…', 'component' => '…']]; }
+
+    /** Workflow-level metadata keys this module owns (shown in its editor section). */
+    public function metadataKeys(): array
+    {
+        return ['{{ handle }}'];
+    }
+
+    /** Its section in the graph editor's settings: {{ component }}.vue. */
+    public function editorSection(): ?array
+    {
+        return ['component' => '{{ component }}', 'icon' => 'puzzle'];
+    }
+
+    /** Problems with the module's part of a workflow, checked on every save. */
+    public function validate(array $definition): array
+    {
+        $settings = $definition['metadata']['{{ handle }}'] ?? null;
+
+        if ($settings !== null && ! is_array($settings)) {
+            return ['metadata.{{ handle }}' => '{{ label }}: the settings must be a map.'];
+        }
+
+        return [];
+    }
+}

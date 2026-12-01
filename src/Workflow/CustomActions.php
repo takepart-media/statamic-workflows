@@ -4,6 +4,7 @@ namespace TakepartMedia\Workflows\Workflow;
 
 use TakepartMedia\Workflows\Contracts\TransitionGuard;
 use TakepartMedia\Workflows\Contracts\WorkflowAction;
+use TakepartMedia\Workflows\Support\Modules;
 
 /**
  * Action types a PROJECT declares, in `config/workflows.php → actions`.
@@ -63,7 +64,8 @@ class CustomActions
      */
     public static function all(): array
     {
-        $config = (array) config('workflows.actions', []);
+        // Project modules first; the project's own config wins on a handle.
+        $config = [...Modules::declarations('actions'), ...(array) config('workflows.actions', [])];
 
         return self::$memo[md5(serialize($config))] ??= self::resolve($config);
     }

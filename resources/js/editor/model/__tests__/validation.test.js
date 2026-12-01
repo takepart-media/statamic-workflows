@@ -14,6 +14,7 @@ import {
     pathsRelated,
     problemsAt,
     remapProblems,
+    registerModuleSections,
     sectionForPath,
     tabForPath,
 } from '../validationPaths.js';
@@ -407,5 +408,17 @@ describe('validationPaths.js', () => {
         expect(displayPath('place:p:draft.actions.0', m)).toBe('places.draft.actions.0');
         expect(displayPath(`place:${id}.handle`, m)).toBe(`places.${id}.handle`);
         expect(displayPath('metadata.sla', m)).toBe('metadata.sla');
+    });
+});
+
+describe('project module sections', () => {
+    it('sends a module key to its section until the sections change', () => {
+        expect(sectionForPath('metadata.press_channel')).toBe('advanced');
+        registerModuleSections([{ handle: 'press', keys: ['press_channel'] }]);
+        expect(sectionForPath('metadata.press_channel')).toBe('module:press');
+        // Built-in keys keep their section.
+        expect(sectionForPath('metadata.views')).toBe('general');
+        registerModuleSections([]);
+        expect(sectionForPath('metadata.press_channel')).toBe('advanced');
     });
 });

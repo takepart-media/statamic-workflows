@@ -26,6 +26,12 @@ All notable changes to this addon. The format is based on
   (progress, content blocks, comments, history, `applyTransition`) are
   available to it under `Statamic.$workflows`. See
   `docs/en/extending/views.md`.
+- **Project modules.** A class implementing `Contracts\WorkflowModule`
+  (base: `Modules\Module`) in `config/workflows.php → modules` brings its own
+  actions, mail types, detail views, checks on save and a settings section in
+  the graph editor, and boots whatever else it needs.
+  `php artisan workflows:make-module` scaffolds one. See
+  `docs/en/extending/modules.md`.
 
 ## [1.4.0] - 2026-12-01
 

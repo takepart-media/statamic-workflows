@@ -22,6 +22,7 @@ use TakepartMedia\Workflows\Console\UndoAutoTransitionCommand;
 use TakepartMedia\Workflows\Support\ActivationBroker;
 use TakepartMedia\Workflows\Workflow\DefinitionLoader;
 use TakepartMedia\Workflows\Support\Modules;
+use TakepartMedia\Workflows\Console\MakeModuleCommand;
 use TakepartMedia\Workflows\Console\MakeViewCommand;
 
 class ServiceProvider extends AddonServiceProvider
@@ -32,6 +33,7 @@ class ServiceProvider extends AddonServiceProvider
         BackfillPlainLanguageCommand::class,
         DumpWorkflowCommand::class,
         InstallCommand::class,
+        MakeModuleCommand::class,
         MakeViewCommand::class,
         MakeWorkflowCommand::class,
         PollPlainLanguageCommand::class,
@@ -212,6 +214,11 @@ class ServiceProvider extends AddonServiceProvider
     public function bootAddon()
     {
         $this->ensureDatabaseExists();
+
+        // The project's own modules (config/workflows.php → modules).
+        foreach (Modules::custom() as $module) {
+            $module->boot();
+        }
 
         ActivationBroker::register();
 

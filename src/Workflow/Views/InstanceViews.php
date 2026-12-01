@@ -45,7 +45,8 @@ final class InstanceViews
      */
     public static function all(): array
     {
-        $config = (array) config('workflows.views', []);
+        // Project modules first; the project's own config wins on a handle.
+        $config = [...Modules::declarations('views'), ...(array) config('workflows.views', [])];
         $key = md5(serialize([$config, Modules::localization()]));
 
         return self::$memo[$key] ??= self::resolve($config);

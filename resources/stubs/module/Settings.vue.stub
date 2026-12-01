@@ -1,0 +1,42 @@
+<template>
+    <!--
+        {{ label }}: the module's section in the graph editor's workflow settings
+        (workflows:make-module). Registered in resources/js/cp.js with
+        Statamic.component('{{ component }}', …).
+
+        Props from the editor: `metadata` (the workflow's metadata), `setMeta(key,
+        value)` to change it, `places` (place handles) and `workflow` (handle).
+        Store everything under one key — `metadata.{{ handle }}` — and check it in
+        {{ class }}::validate().
+    -->
+    <div class="space-y-6">
+        <Field :label="__('Enabled')">
+            <Checkbox solo :model-value="!!settings.enabled" @update:model-value="(v) => set('enabled', v)" />
+        </Field>
+
+        <Field :label="__('Note')">
+            <Input :model-value="settings.note ?? ''" @update:model-value="(v) => set('note', v || null)" />
+        </Field>
+    </div>
+</template>
+
+<script setup>
+import { computed } from 'vue';
+import { Checkbox, Field, Input } from '@statamic/cms/ui';
+
+const props = defineProps({
+    metadata: { type: Object, required: true },
+    setMeta: { type: Function, required: true },
+    places: { type: Array, default: () => [] },
+    workflow: { type: String, default: null },
+});
+
+const settings = computed(() => props.metadata['{{ handle }}'] ?? {});
+
+function set(key, value) {
+    const next = { ...settings.value };
+    if (value === null || value === undefined || value === false) delete next[key];
+    else next[key] = value;
+    props.setMeta('{{ handle }}', Object.keys(next).length ? next : null);
+}
+</script>

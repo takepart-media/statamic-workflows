@@ -1052,6 +1052,7 @@ class WorkflowDefinitionWriter
 
         try {
             $this->runChecks($definition);
+            $this->runModuleChecks($definition);
         } catch (DefinitionValidationException $e) {
             $this->collected[] = $e->toArray();
         } catch (\Throwable $e) {
@@ -1131,6 +1132,28 @@ class WorkflowDefinitionWriter
      *
      * @param  array<string, mixed>  $definition
      */
+    /**
+     * The project modules' own checks (Contracts\WorkflowModule::validate()),
+     * each problem as one unit at the path the module names.
+     *
+     * @param  array<string, mixed>  $definition
+     */
+    private function runModuleChecks(array $definition): void
+    {
+        if (Modules::blocking($definition) !== null) {
+            return;
+        }
+
+        foreach (Modules::custom() as $handle => $module) {
+            foreach ($module->validate($definition) as $path => $message) {
+                $path = is_string($path) && $path !== '' ? $path : 'metadata';
+                $this->at($path, function () use ($handle, $message, $path) {
+                    throw new DefinitionValidationException((string) $message, "module_{$handle}", $path);
+                });
+            }
+        }
+    }
+
     private function runChecks(array $definition): void
     {
         $places = array_keys($definition['places'] ?? []);

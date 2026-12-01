@@ -2,6 +2,8 @@
 
 namespace TakepartMedia\Workflows\Support;
 
+use TakepartMedia\Workflows\Contracts\WorkflowModule;
+
 /**
  * The optional parts of the addon, switched in `config/workflows.php → modules`.
  *
@@ -86,6 +88,80 @@ final class Modules
         $module = self::requiredBy($raw);
 
         return $module !== null && ! self::enabled($module) ? $module : null;
+    }
+
+    /** @var array<string, array<string, WorkflowModule>> */
+    private static array $memo = [];
+
+    /**
+     * The project's own modules (Contracts\WorkflowModule): every entry of
+     * config/workflows.php → modules whose value is a class implementing it.
+     * Anything else there is a built-in switch or ignored.
+     *
+     * @return array<string, WorkflowModule> handle => instance
+     */
+    public static function custom(): array
+    {
+        $config = (array) config('workflows.modules', []);
+
+        return self::$memo[md5(serialize($config))] ??= collect($config)
+            ->filter(fn ($value, $handle) => is_string($handle) && ! in_array($handle, self::BUILT_IN, true)
+                && is_string($value) && class_exists($value) && is_subclass_of($value, WorkflowModule::class))
+            ->map(fn (string $class) => app($class))
+            ->all();
+    }
+
+    /**
+     * One kind of declaration from every project module, merged in module
+     * order — what CustomActions, MailTypes and InstanceViews add to the
+     * project config (which wins on a handle both declare).
+     *
+     * @param  'actions'|'mailTypes'|'views'  $kind
+     * @return array<string, array<string, mixed>>
+     */
+    public static function declarations(string $kind): array
+    {
+        $out = [];
+        foreach (self::custom() as $module) {
+            foreach ((array) $module->{$kind}() as $handle => $declaration) {
+                if (is_string($handle) && is_array($declaration) && ! isset($out[$handle])) {
+                    $out[$handle] = $declaration;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The settings sections the project modules bring to the graph editor.
+     *
+     * @return array<int, array{handle: string, label: string, component: string, icon: string, keys: array<int, string>}>
+     */
+    public static function editorSections(): array
+    {
+        $sections = [];
+        foreach (self::custom() as $handle => $module) {
+            $section = $module->editorSection();
+            if (! is_array($section) || ! is_string($section['component'] ?? null) || $section['component'] === '') {
+                continue;
+            }
+
+            $sections[] = [
+                'handle' => $handle,
+                'label' => $module->label(),
+                'component' => $section['component'],
+                'icon' => is_string($section['icon'] ?? null) ? $section['icon'] : 'puzzle',
+                'keys' => array_values(array_filter($module->metadataKeys(), 'is_string')),
+            ];
+        }
+
+        return $sections;
+    }
+
+    public static function flush(): void
+    {
+        self::$memo = [];
     }
 
     /** Every built-in module with its state — for the settings area and the editor. */

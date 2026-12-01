@@ -59,7 +59,18 @@
             <section class="min-w-0 flex-1 p-6" :aria-labelledby="headingId">
                 <div class="max-w-3xl">
                     <h3 :id="headingId" class="mb-5 text-base font-semibold text-gray-950 dark:text-white">{{ currentLabel }}</h3>
-                    <WorkflowSettingsSection :key="current" :section="current" @reset-positions="$emit('reset-positions')" />
+                    <!-- A project module's section: its own component (registered
+                         with Statamic.component()), see Contracts\WorkflowModule. -->
+                    <component
+                        v-if="currentModule"
+                        :is="currentModule.component"
+                        :key="current"
+                        :metadata="editor.api.model.workflow.metadata"
+                        :set-meta="setModuleMeta"
+                        :places="placeHandles"
+                        :workflow="editor.options.workflow || null"
+                    />
+                    <WorkflowSettingsSection v-else :key="current" :section="current" @reset-positions="$emit('reset-positions')" />
                 </div>
             </section>
         </div>
@@ -77,6 +88,7 @@ import { isLocalizationWorkflow } from '../../model/actionRules.js';
 import { EDITOR_CONTEXT } from '../context.js';
 import WorkflowSettingsSection from './WorkflowSettingsSection.vue';
 import { focusPath } from '../../composables/useFocusRequest.js';
+import { registerModuleSections } from '../../model/validationPaths.js';
 
 defineProps({
     open: { type: Boolean, default: false },
@@ -95,6 +107,8 @@ const root = ref(null);
 const headingId = `wf-settings-heading-${++instances}`;
 
 const isLocalization = computed(() => isLocalizationWorkflow(editor.api.view.value));
+const moduleSections = computed(() => editor.options.moduleSections ?? []);
+registerModuleSections(editor.options.moduleSections ?? []);
 
 // Localization only for localization workflows, SLA only for the others (the
 // owning workflow ages the posts; a localization workflow reacts to that).
@@ -106,8 +120,13 @@ const sections = computed(() => [
     { name: 'content', icon: 'file-content-list', label: __('workflows::messages.editor_tab_content') },
     !isLocalization.value && { name: 'sla', icon: 'time-clock', label: __('workflows::messages.editor_tab_sla') },
     { name: 'order', icon: 'list-ol', label: __('workflows::messages.editor_tab_order') },
+    ...moduleSections.value.map((m) => ({ name: `module:${m.handle}`, icon: m.icon, label: m.label })),
     { name: 'advanced', icon: 'code-block', label: __('workflows::messages.editor_tab_advanced') },
 ].filter(Boolean));
+
+const currentModule = computed(() => moduleSections.value.find((m) => `module:${m.handle}` === current.value) ?? null);
+const placeHandles = computed(() => (editor.api.model.places ?? []).map((p) => p.handle).filter(Boolean));
+const setModuleMeta = (key, value) => editor.api.updateWorkflow({ metadata: { [key]: value } });
 
 // Kept while the stack is closed, so it reopens where it was left.
 const chosen = ref('general');

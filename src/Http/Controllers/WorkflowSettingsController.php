@@ -636,6 +636,8 @@ class WorkflowSettingsController extends CpController
             // action types that leaves — the editor offers exactly what the
             // writer accepts.
             'modules' => Modules::states(),
+            // Settings sections of the project's own modules (Contracts\WorkflowModule).
+            'moduleSections' => Modules::editorSections(),
             // The detail views this workflow may pick (Views\InstanceViews):
             // built-in ones plus the project's, `translation` included — the
             // editor offers that one only to a localization workflow.

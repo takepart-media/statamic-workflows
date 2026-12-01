@@ -196,6 +196,17 @@ const SECTIONS = {
     sla: 'sla',
 };
 
+// Metadata keys of project modules → their section (`module:<handle>`), set by
+// the editor from the server's `moduleSections` (Support\Modules::editorSections()).
+let moduleSectionKeys = {};
+
+export function registerModuleSections(sections = []) {
+    moduleSectionKeys = {};
+    for (const section of sections ?? []) {
+        for (const key of section?.keys ?? []) moduleSectionKeys[key] = `module:${section.handle}`;
+    }
+}
+
 /** The settings section a workflow-level path belongs to; null for a node path. */
 export function sectionForPath(path) {
     if (!path || parsePath(path)) return null;
@@ -203,7 +214,7 @@ export function sectionForPath(path) {
     if (head === 'initial_place') return 'general';
     if (head === 'collections') return 'collections';
     if (head === 'places' || head === 'transitions') return 'order';
-    if (head === 'metadata') return SECTIONS[key] ?? 'advanced';
+    if (head === 'metadata') return SECTIONS[key] ?? moduleSectionKeys[key] ?? 'advanced';
     return 'advanced';
 }
 

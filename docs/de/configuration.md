@@ -141,6 +141,8 @@ Der Kern ist immer dabei: Graph-Editor mit Places und Transitions, das Workflow-
 | `modules.localization` | `bool` | `true` | `WORKFLOWS_LOCALIZATION` | Versionen pro Site: Lokalisierungs-Workflows (`metadata.detail: translation`), Transfer, Quell-/Zielansicht, DeepL. |
 | `modules.plain_language` | `bool` | `true` | `WORKFLOWS_PLAIN_LANGUAGE` | Leichte Sprache (`metadata.plain_language_site`) mit Umschreib-Dienst, Abruf-Befehl und Zeitplan. Braucht `localization`. |
 
+Eigene Module eines Projekts stehen im selben Array, als Klasse: `'press' => \App\Workflows\Modules\PressModule::class`. Siehe [Eigene Module](extending/modules.md).
+
 Ist ein Modul aus, wird ein Workflow, der es braucht, nicht geladen. Er verschwindet aus Navigation, Routen, Eintrags-Editor und Befehlen. Unter Einstellungen › Workflows steht er weiter, markiert mit „Modul deaktiviert“, und lässt sich weder aktivieren noch speichern. Die Vorlagen des Moduls fehlen im Dialog „Workflow erstellen“, seine Aktions- und Mail-Typen im Editor, und die Dashboard-Karte „Fehlgeschlagene Übersetzungen“ entfällt.
 
 ## Übersetzung

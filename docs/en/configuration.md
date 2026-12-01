@@ -141,6 +141,8 @@ The core is always there: graph editor with places and transitions, the workflow
 | `modules.localization` | `bool` | `true` | `WORKFLOWS_LOCALIZATION` | Versions per site: localization workflows (`metadata.detail: translation`), transfer, source/target view, DeepL. |
 | `modules.plain_language` | `bool` | `true` | `WORKFLOWS_PLAIN_LANGUAGE` | Plain language (`metadata.plain_language_site`) with the rewrite service, poll command and schedule. Needs `localization`. |
 
+A project's own modules go into the same array, as a class: `'press' => \App\Workflows\Modules\PressModule::class`. See [Custom modules](extending/modules.md).
+
 With a module off, a workflow that needs it is not loaded: it leaves the nav, the routes, the entry editor and the commands. Settings › Workflows still lists it, marked "Module disabled"; it can be neither activated nor saved. The module's templates are missing from "Create workflow", its action and mail types from the editor, and the dashboard card "Failed translations" goes away.
 
 ## Translation

@@ -176,6 +176,10 @@ class MailTypes
     public static function all(): array
     {
         $config = (array) config('workflows.mail_types', []);
+        // Project modules first; the project's own config wins on a handle.
+        if (($fromModules = Modules::declarations('mailTypes')) !== []) {
+            $config = [...$fromModules, ...self::normaliseConfig($config)];
+        }
 
         // The module state is part of the key: switching plain language off takes
         // its mail out of the dropdown and out of what the writer accepts.
