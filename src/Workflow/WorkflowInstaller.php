@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 use Statamic\Facades\Collection;
 use Symfony\Component\Yaml\Yaml;
+use TakepartMedia\Workflows\Support\Modules;
 
 /**
  * Install helpers behind the interactive `workflows:install` command — the CLI
@@ -31,6 +32,9 @@ class WorkflowInstaller
     public function availableTypes(): array
     {
         return collect(glob($this->loader->examplesDirectory().'/*.yaml') ?: [])
+            // An example of a switched-off module (Support\Modules) would only
+            // ever be created as a workflow that cannot load.
+            ->reject(fn ($f) => Modules::blocking((array) (Yaml::parseFile($f) ?: [])) !== null)
             ->map(fn ($f) => basename($f, '.yaml'))
             ->values()
             ->all();

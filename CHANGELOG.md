@@ -6,6 +6,14 @@ All notable changes to this addon. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- **Optional modules.** `config/workflows.php → modules` switches
+  `localization` and `plain_language` off for a slim setup. A workflow that
+  needs a switched-off module is not loaded; the settings list it as "Module
+  disabled", and the module's templates, action types, mail type, commands,
+  schedule, routes and dashboard card go away. Both default to on.
+
 ## [1.4.0] - 2026-12-01
 
 ### Added

@@ -10,6 +10,7 @@ use Symfony\Component\Workflow\DefinitionBuilder;
 use Symfony\Component\Workflow\Metadata\InMemoryMetadataStore;
 use Symfony\Component\Workflow\Transition;
 use Symfony\Component\Yaml\Yaml;
+use TakepartMedia\Workflows\Support\Modules;
 
 /**
  * Loads a committed workflow YAML (resources/workflows/<name>.yaml) into a
@@ -116,7 +117,21 @@ class DefinitionLoader
             return false;
         }
 
-        return (($this->parse($path)['active'] ?? true) !== false);
+        $raw = $this->parse($path);
+
+        // A workflow of a switched-off module (Support\Modules) counts as off.
+        return ($raw['active'] ?? true) !== false && Modules::blocking((array) $raw) === null;
+    }
+
+    /**
+     * The switched-off module that keeps this workflow from loading, or null.
+     * For the settings area, which lists such a workflow with the reason.
+     */
+    public function blockedByModule(string $name): ?string
+    {
+        $path = $this->path($name);
+
+        return is_file($path) ? Modules::blocking((array) $this->parse($path)) : null;
     }
 
     /**

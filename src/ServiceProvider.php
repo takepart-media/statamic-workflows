@@ -21,6 +21,7 @@ use TakepartMedia\Workflows\Console\TransitionAgedPostsCommand;
 use TakepartMedia\Workflows\Console\UndoAutoTransitionCommand;
 use TakepartMedia\Workflows\Support\ActivationBroker;
 use TakepartMedia\Workflows\Workflow\DefinitionLoader;
+use TakepartMedia\Workflows\Support\Modules;
 
 class ServiceProvider extends AddonServiceProvider
 {
@@ -123,6 +124,14 @@ class ServiceProvider extends AddonServiceProvider
     public function register()
     {
         parent::register();
+
+        // The plain-language commands only exist with their module (Support\Modules).
+        if (! Modules::plainLanguage()) {
+            $this->commands = array_values(array_diff($this->commands, [
+                BackfillPlainLanguageCommand::class,
+                PollPlainLanguageCommand::class,
+            ]));
+        }
 
         // Merge our defaults so the config keys resolve even without the
         // project publishing `config/workflows.php`. `publishes()` in bootAddon
@@ -347,7 +356,7 @@ class ServiceProvider extends AddonServiceProvider
         // to collect the results — see PollPlainLanguageCommand. Every minute because
         // that latency is what an editor waits out; the command returns immediately
         // when the job table is empty, which is the normal case.
-        if (config('workflows.translation.plain_language.poll_scheduler', true)) {
+        if (Modules::plainLanguage() && config('workflows.translation.plain_language.poll_scheduler', true)) {
             $schedule->command('workflows:plain-language-poll')
                 ->everyMinute()
                 ->onOneServer()

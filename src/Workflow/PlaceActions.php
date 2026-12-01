@@ -3,6 +3,7 @@
 namespace TakepartMedia\Workflows\Workflow;
 
 use TakepartMedia\Workflows\Mail\MailTypes;
+use TakepartMedia\Workflows\Support\Modules;
 
 /**
  * The actions a PLACE carries while a subject sits in it — the place-side
@@ -116,6 +117,16 @@ class PlaceActions
 
     /** Every type that may be stored in a place's `metadata.actions`. */
     public const TYPES = [self::PENDING_REWRITE_SPINNER, self::REFRESH_INTERVAL, self::MAIL, self::REMINDER, self::AUTO_TRANSITION];
+
+    /**
+     * TYPES minus those of a switched-off module — see TransitionActions::types().
+     *
+     * @return array<int, string>
+     */
+    public static function types(): array
+    {
+        return array_values(array_filter(self::TYPES, fn (string $type) => $type !== self::PENDING_REWRITE_SPINNER || Modules::plainLanguage()));
+    }
 
     /**
      * A place's actions, normalised: every entry has a `type`, a `minutes`, a

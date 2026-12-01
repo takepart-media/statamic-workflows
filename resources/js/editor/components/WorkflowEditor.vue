@@ -248,6 +248,11 @@ const props = defineProps({
     colorOptions: { type: Array, default: () => [] },
     variantOptions: { type: Array, default: () => [] },
     progressOrientationOptions: { type: Array, default: () => [] },
+    // Support\Modules: { localization: bool, plain_language: bool }.
+    modules: { type: Object, default: () => ({}) },
+    // The built-in action types the server accepts with these modules —
+    // null on an older server, then every type of constants.js.
+    builtInActionTypes: { type: Object, default: null },
     collectionOptions: { type: Array, default: () => [] },
     collectionOwners: { type: Object, default: () => ({}) },
     // {pro, enabled, collections: {handle: bool}} — the revisions setting.
@@ -388,13 +393,13 @@ const builtInActionLabel = (scope, value) => __(`workflows::messages.${
 const ruleCtx = {
     get actionTypeOptions() {
         return [
-            ...ACTION_TYPES.map((value) => ({ value, label: builtInActionLabel('transition', value) })),
+            ...(props.builtInActionTypes?.transition ?? ACTION_TYPES).map((value) => ({ value, label: builtInActionLabel('transition', value) })),
             ...(props.customActions?.transition ?? []).map(({ value, label }) => ({ value, label })),
         ];
     },
     get placeActionTypeOptions() {
         return [
-            ...PLACE_ACTION_TYPES.map((value) => ({ value, label: builtInActionLabel('place', value) })),
+            ...(props.builtInActionTypes?.place ?? PLACE_ACTION_TYPES).map((value) => ({ value, label: builtInActionLabel('place', value) })),
             ...(props.customActions?.place ?? []).map(({ value, label }) => ({ value, label })),
         ];
     },

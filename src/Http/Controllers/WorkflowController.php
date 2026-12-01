@@ -72,6 +72,7 @@ use TakepartMedia\Workflows\Workflow\SourceViewRules;
 use TakepartMedia\Workflows\Workflow\WorkflowStateStore;
 use TakepartMedia\Workflows\Workflow\WorkflowTransitioner;
 use TakepartMedia\Workflows\Workflow\WorkflowWatchStore;
+use TakepartMedia\Workflows\Support\Modules;
 
 /**
  * Serves the CP workflow manager: listings, the instance summary, and the
@@ -4258,6 +4259,9 @@ class WorkflowController extends CpController
      */
     public function retryFailedTranslations()
     {
+        // Only with its module (Support\Modules).
+        abort_unless(Modules::plainLanguage(), 404);
+
         abort_if(User::current() === null, 403);
 
         $result = app(FailedTranslationRetry::class)->run();
@@ -4723,6 +4727,9 @@ class WorkflowController extends CpController
      */
     public function translationPayload(Request $request, string $id)
     {
+        // Only with its module (Support\Modules).
+        abort_unless(Modules::localization(), 404);
+
         $entry = Entry::find($id);
         abort_if($entry === null, 404);
 
@@ -5120,6 +5127,9 @@ class WorkflowController extends CpController
      */
     public function transfer(Request $request, string $id)
     {
+        // Only with its module (Support\Modules).
+        abort_unless(Modules::localization(), 404);
+
         $entry = Subjects::find($id);
         abort_if($entry === null, 404);
 

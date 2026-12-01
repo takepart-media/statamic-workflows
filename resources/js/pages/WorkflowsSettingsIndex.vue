@@ -44,6 +44,14 @@
                 <!-- "Inactive" alone doesn't say what is switched off, so the
                      badge carries the explanation on hover. -->
                 <Badge
+                    v-if="row.blocked_by"
+                    :text="__('workflows::messages.module_disabled')"
+                    color="amber"
+                    size="sm"
+                    v-tooltip="__('workflows::messages.module_disabled_hint', { module: row.blocked_label })"
+                />
+                <Badge
+                    v-else
                     :text="row.active ? __('workflows::messages.workflow_active') : __('workflows::messages.workflow_inactive')"
                     :color="row.active ? 'green' : 'default'"
                     size="sm"
@@ -73,6 +81,7 @@
                     @click="seedStates(row)"
                 />
                 <DropdownItem
+                    v-if="!row.blocked_by"
                     icon="fieldtype-toggle"
                     :text="row.active ? __('workflows::messages.workflow_deactivate') : __('workflows::messages.workflow_activate')"
                     @click="setActive(row, !row.active)"

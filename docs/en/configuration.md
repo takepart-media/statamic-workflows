@@ -132,6 +132,17 @@ This applies to the `mail` actions of transitions and places, to @-mention mails
 | `account_reminder.enabled` | `bool` | `true` | `WORKFLOWS_ACCOUNT_REMINDER` | After every transition, assignees who never activated their account (no password set) get a mail with a fresh activation link. Someone is reminded again only after their last activation link has expired. |
 | `account_reminder.expire_hours` | `int\|null` | `null` | `WORKFLOWS_ACTIVATION_EXPIRE_HOURS` | How long an activation link stays valid, in hours. `null` keeps Statamic's setting. A number also applies to the invitations Statamic sends from the CP. |
 
+## Modules
+
+The core is always there: graph editor with places and transitions, the workflow panel on the entry, assignments, mails, history and comments. Two parts come on top and can be switched off for a slim setup:
+
+| Key | Type | Default | Env | Description |
+| --- | --- | --- | --- | --- |
+| `modules.localization` | `bool` | `true` | `WORKFLOWS_LOCALIZATION` | Versions per site: localization workflows (`metadata.detail: translation`), transfer, source/target view, DeepL. |
+| `modules.plain_language` | `bool` | `true` | `WORKFLOWS_PLAIN_LANGUAGE` | Plain language (`metadata.plain_language_site`) with the rewrite service, poll command and schedule. Needs `localization`. |
+
+With a module off, a workflow that needs it is not loaded: it leaves the nav, the routes, the entry editor and the commands. Settings › Workflows still lists it, marked "Module disabled"; it can be neither activated nor saved. The module's templates are missing from "Create workflow", its action and mail types from the editor, and the dashboard card "Failed translations" goes away.
+
 ## Translation
 
 Credentials and behavior of the machine-translation services. They live only here and in `.env`, never in the workflow YAML. All keys, the lifecycle of a translation and the service protocol are described in [Translation & plain language](extending/translation.md).
@@ -178,6 +189,8 @@ WORKFLOWS_REMINDER_TIME=08:00
 WORKFLOWS_MAIL_DELIVERY=after_response
 WORKFLOWS_ACCOUNT_REMINDER=true
 WORKFLOWS_ACTIVATION_EXPIRE_HOURS=
+WORKFLOWS_LOCALIZATION=true
+WORKFLOWS_PLAIN_LANGUAGE=true
 
 DEEPL_API_KEY=
 PLAIN_LANGUAGE_URL=

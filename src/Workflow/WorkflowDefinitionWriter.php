@@ -10,6 +10,7 @@ use Symfony\Component\Yaml\Yaml;
 use TakepartMedia\Workflows\Content\ContentFieldCatalog;
 use TakepartMedia\Workflows\Mail\MailTypes;
 use TakepartMedia\Workflows\Workflow\SourceViewRules;
+use TakepartMedia\Workflows\Support\Modules;
 
 /**
  * Writes workflow YAMLs from the CP editor. The writer is deliberately narrow:
@@ -1133,6 +1134,16 @@ class WorkflowDefinitionWriter
     {
         $places = array_keys($definition['places'] ?? []);
 
+        // A workflow of a switched-off module (Support\Modules): every check
+        // below would read its module's keys as if the module were there.
+        if (($module = Modules::blocking($definition)) !== null) {
+            $this->at($module === Modules::PLAIN_LANGUAGE ? 'metadata.plain_language_site' : 'metadata.detail', function () use ($module) {
+                $this->fail('module_disabled', ['module' => __("workflows::messages.module_{$module}")]);
+            });
+
+            return;
+        }
+
         $this->at('places', function () use ($places) {
             if ($places === []) {
                 $this->fail('no_places');
@@ -1847,13 +1858,13 @@ class WorkflowDefinitionWriter
                 // would be a dialog that never opens in production.
                 $declared = CustomActions::forScope(CustomActions::SCOPE_TRANSITION, $workflow);
 
-                if (! is_string($type) || (! in_array($type, TransitionActions::TYPES, true) && ! isset($declared[$type]))) {
+                if (! is_string($type) || (! in_array($type, TransitionActions::types(), true) && ! isset($declared[$type]))) {
                     $printable = is_string($type) ? $type : gettype($type);
 
                     $this->fail('transition_action_type_unknown', [
                         'handle' => $handle,
                         'type' => $printable,
-                        'known' => implode(', ', array_merge(TransitionActions::TYPES, array_keys($declared))),
+                        'known' => implode(', ', array_merge(TransitionActions::types(), array_keys($declared))),
                     ]);
                 }
 
@@ -2235,13 +2246,13 @@ class WorkflowDefinitionWriter
                     is_string($definition['name'] ?? null) ? $definition['name'] : null,
                 );
 
-                if (! is_string($type) || (! in_array($type, PlaceActions::TYPES, true) && ! isset($declared[$type]))) {
+                if (! is_string($type) || (! in_array($type, PlaceActions::types(), true) && ! isset($declared[$type]))) {
                     $printable = is_string($type) ? $type : gettype($type);
 
                     $this->fail('place_action_type_unknown', [
                         'handle' => $handle,
                         'type' => $printable,
-                        'known' => implode(', ', array_merge(PlaceActions::TYPES, array_keys($declared))),
+                        'known' => implode(', ', array_merge(PlaceActions::types(), array_keys($declared))),
                     ]);
                 }
 

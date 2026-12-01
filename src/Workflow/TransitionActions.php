@@ -2,6 +2,7 @@
 
 namespace TakepartMedia\Workflows\Workflow;
 
+use TakepartMedia\Workflows\Support\Modules;
 
 /**
  * The actions a transition runs before it is applied — and the only place that
@@ -168,6 +169,22 @@ class TransitionActions
 
     /** Every type that may be stored in `metadata.actions`. */
     public const TYPES = [self::USER_ASSIGNMENT, self::TARGET_MISSING, self::START_LOCALIZATION, self::PLAIN_LANGUAGE_RESUBMIT, self::MAIL];
+
+    /**
+     * TYPES minus those of a switched-off module (Support\Modules) — what the
+     * writer accepts and the editor offers. TYPES itself stays complete: it is
+     * also the list of reserved handles a project action may not take.
+     *
+     * @return array<int, string>
+     */
+    public static function types(): array
+    {
+        return array_values(array_filter(self::TYPES, fn (string $type) => match ($type) {
+            self::START_LOCALIZATION => Modules::localization(),
+            self::PLAIN_LANGUAGE_RESUBMIT => Modules::plainLanguage(),
+            default => true,
+        }));
+    }
 
     /**
      * Types that CAN open a dialog between the click and the transition. At most

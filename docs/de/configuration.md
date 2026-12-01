@@ -132,6 +132,17 @@ Das gilt für die `mail`-Aktionen von Transitions und Places, für Mails bei @-E
 | `account_reminder.enabled` | `bool` | `true` | `WORKFLOWS_ACCOUNT_REMINDER` | Nach jeder Transition bekommen Zuständige, die ihr Konto nie aktiviert haben (kein Passwort gesetzt), eine Mail mit einem neuen Aktivierungslink. Erneut erinnert wird erst, wenn der letzte Aktivierungslink abgelaufen ist. |
 | `account_reminder.expire_hours` | `int\|null` | `null` | `WORKFLOWS_ACTIVATION_EXPIRE_HOURS` | Wie lange ein Aktivierungslink gültig ist, in Stunden. `null` behält Statamics Einstellung. Eine Zahl gilt auch für die Einladungen, die Statamic aus dem CP verschickt. |
 
+## Module
+
+Der Kern ist immer dabei: Graph-Editor mit Places und Transitions, das Workflow-Panel im Eintrag, Zuweisungen, Mails, Historie und Kommentare. Zwei Teile kommen optional dazu und lassen sich für eine schlanke Installation abschalten:
+
+| Schlüssel | Typ | Standard | Env | Beschreibung |
+| --- | --- | --- | --- | --- |
+| `modules.localization` | `bool` | `true` | `WORKFLOWS_LOCALIZATION` | Versionen pro Site: Lokalisierungs-Workflows (`metadata.detail: translation`), Transfer, Quell-/Zielansicht, DeepL. |
+| `modules.plain_language` | `bool` | `true` | `WORKFLOWS_PLAIN_LANGUAGE` | Leichte Sprache (`metadata.plain_language_site`) mit Umschreib-Dienst, Abruf-Befehl und Zeitplan. Braucht `localization`. |
+
+Ist ein Modul aus, wird ein Workflow, der es braucht, nicht geladen. Er verschwindet aus Navigation, Routen, Eintrags-Editor und Befehlen. Unter Einstellungen › Workflows steht er weiter, markiert mit „Modul deaktiviert“, und lässt sich weder aktivieren noch speichern. Die Vorlagen des Moduls fehlen im Dialog „Workflow erstellen“, seine Aktions- und Mail-Typen im Editor, und die Dashboard-Karte „Fehlgeschlagene Übersetzungen“ entfällt.
+
 ## Übersetzung
 
 Zugangsdaten und Verhalten der maschinellen Übersetzungsdienste. Sie stehen nur hier und in der `.env`, nie in der Workflow-YAML. Alle Schlüssel, den Ablauf einer Übersetzung und das Protokoll des Dienstes beschreibt [Übersetzung & Einfache Sprache](extending/translation.md).
@@ -178,6 +189,8 @@ WORKFLOWS_REMINDER_TIME=08:00
 WORKFLOWS_MAIL_DELIVERY=after_response
 WORKFLOWS_ACCOUNT_REMINDER=true
 WORKFLOWS_ACTIVATION_EXPIRE_HOURS=
+WORKFLOWS_LOCALIZATION=true
+WORKFLOWS_PLAIN_LANGUAGE=true
 
 DEEPL_API_KEY=
 PLAIN_LANGUAGE_URL=

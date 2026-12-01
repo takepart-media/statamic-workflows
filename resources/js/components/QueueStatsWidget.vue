@@ -20,7 +20,7 @@
          shadow, dark mode) is the CP's and not ours — the same shell `Widget`
          puts around the list cards below. The only hand-built thing in here is
          the 7px colour dot: the kit has no component for it. -->
-    <div class="grid grid-cols-4 gap-4">
+    <div class="grid gap-4" :class="cards.length === 3 ? 'grid-cols-3' : 'grid-cols-4'">
         <!-- `py-3!`/`space-y-1!` tighten the card, and they are utilities
              because the kit has nothing gentler to offer: `Card` exposes exactly
              one padding switch, `inset`, and it is all-or-nothing (it drops

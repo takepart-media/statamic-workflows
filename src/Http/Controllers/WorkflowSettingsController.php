@@ -33,6 +33,9 @@ use TakepartMedia\Workflows\Workflow\WorkflowScaffolder;
 use TakepartMedia\Workflows\Workflow\WorkflowState;
 use TakepartMedia\Workflows\Workflow\WorkflowStateSeeder;
 use TakepartMedia\Workflows\Workflow\WorkflowStateStore;
+use TakepartMedia\Workflows\Support\Modules;
+use TakepartMedia\Workflows\Workflow\TransitionActions;
+use TakepartMedia\Workflows\Workflow\PlaceActions;
 
 /**
  * Super-admin-only workflow administration: the settings index (create,
@@ -91,6 +94,11 @@ class WorkflowSettingsController extends CpController
                     'transitions' => count($raw['transitions'] ?? []),
                     'collections' => $collections,
                     'active' => $active,
+                    // Switched off by config, not by the YAML: the module this
+                    // workflow needs (Support\Modules). The row can't be
+                    // activated from here then — the module has to come back.
+                    'blocked_by' => $blocked = $loader->blockedByModule($name),
+                    'blocked_label' => $blocked ? __("workflows::messages.module_{$blocked}") : null,
                     'edit_url' => cp_route('workflows.settings.edit', ['workflow' => $name]),
                     // An inactive workflow has no manager page — the route
                     // resolves through the active list and would 404.
@@ -358,6 +366,14 @@ class WorkflowSettingsController extends CpController
 
         $data = $request->validate(['active' => 'required|boolean']);
 
+        // A workflow of a switched-off module stays off whatever the YAML says;
+        // writing `active: true` would only pretend otherwise.
+        if ($data['active'] && ($module = $loader->blockedByModule($workflow)) !== null) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'active' => __('workflows::messages.module_disabled_hint', ['module' => __("workflows::messages.module_{$module}")]),
+            ]);
+        }
+
         app(WorkflowDefinitionWriter::class)->setActive($workflow, (bool) $data['active']);
 
         return response()->json([
@@ -615,6 +631,14 @@ class WorkflowSettingsController extends CpController
                 ->values()
                 ->all(),
             'envStatus' => $this->envStatus(),
+            // Which optional parts are on (Support\Modules), and the built-in
+            // action types that leaves — the editor offers exactly what the
+            // writer accepts.
+            'modules' => Modules::states(),
+            'builtInActionTypes' => [
+                'transition' => TransitionActions::types(),
+                'place' => PlaceActions::types(),
+            ],
             // Whether a `mail` action would actually reach anybody.
             // Credentials deliberately absent — see mailStatus().
             'mailStatus' => $this->mailStatus(),

@@ -606,6 +606,31 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Modules
+    |--------------------------------------------------------------------------
+    |
+    | The optional parts of the addon. The core — graph editor, places and
+    | transitions, the panel in the entry editor, assignments, mails, history
+    | and comments — is always there; these come on top and can be switched
+    | off for a slim setup.
+    |
+    |   localization    versions per site (`metadata.detail: translation`),
+    |                   transfer, source/target pages, DeepL
+    |   plain_language  the plain-language manager and its rewrite service;
+    |                   needs `localization`
+    |
+    | A workflow that needs a switched-off module is not loaded; the settings
+    | area lists it with the module as the reason. See Support\Modules.
+    |
+    */
+
+    'modules' => [
+        'localization' => env('WORKFLOWS_LOCALIZATION', true),
+        'plain_language' => env('WORKFLOWS_PLAIN_LANGUAGE', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Translation services
     |--------------------------------------------------------------------------
     |

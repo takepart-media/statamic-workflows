@@ -8,6 +8,7 @@ use Statamic\Facades\Site;
 use TakepartMedia\Workflows\Content\ContentFieldResolver;
 use TakepartMedia\Workflows\Content\ContentTimestamp;
 use TakepartMedia\Workflows\Support\ContentFields;
+use TakepartMedia\Workflows\Support\Modules;
 
 /**
  * Resolves which workflow governs a collection and whether an entry is allowed
@@ -234,6 +235,12 @@ class WorkflowResolver
      */
     public function plainLanguageSite(array $raw): ?string
     {
+        // Module switched off: no workflow is the plain-language manager (and
+        // none of them is loaded anyway — see DefinitionLoader::isActive()).
+        if (! Modules::plainLanguage()) {
+            return null;
+        }
+
         $handle = $raw['metadata']['plain_language_site'] ?? null;
 
         return is_string($handle) && $handle !== '' ? $handle : null;
@@ -731,6 +738,10 @@ class WorkflowResolver
      */
     public function isLocalizationWorkflow(array $raw): bool
     {
+        if (! Modules::localization()) {
+            return false;
+        }
+
         return ($raw['metadata']['detail'] ?? null) === self::DETAIL_TRANSLATION;
     }
 

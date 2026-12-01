@@ -5,6 +5,7 @@ namespace TakepartMedia\Workflows\Mail;
 use Illuminate\Support\Facades\Lang;
 use TakepartMedia\Workflows\Contracts\WorkflowMail;
 use TakepartMedia\Workflows\Workflow\SlaSettings;
+use TakepartMedia\Workflows\Support\Modules;
 
 /**
  * Which mails the `mail` action can send, and where each one gets its words, its
@@ -176,7 +177,9 @@ class MailTypes
     {
         $config = (array) config('workflows.mail_types', []);
 
-        return self::$memo[md5(serialize($config))] ??= self::resolveDeclarations($config);
+        // The module state is part of the key: switching plain language off takes
+        // its mail out of the dropdown and out of what the writer accepts.
+        return self::$memo[md5(serialize([$config, Modules::plainLanguage()]))] ??= self::resolveDeclarations($config);
     }
 
     /**
@@ -297,6 +300,7 @@ class MailTypes
         // Built-in first so the order in the dropdown is stable no matter what a
         // project declares.
         $declarations = collect(self::BUILT_IN)
+            ->when(! Modules::plainLanguage(), fn ($c) => $c->except(self::PLAIN_LANGUAGE_READY))
             ->merge(collect(self::normaliseConfig($config))->except(array_keys(self::BUILT_IN)));
 
         return $declarations

@@ -12,6 +12,7 @@ use TakepartMedia\Workflows\Workflow\PersonalWorkItems;
 use TakepartMedia\Workflows\Workflow\StatsPresets;
 use TakepartMedia\Workflows\Workflow\SubjectLinks;
 use TakepartMedia\Workflows\Workflow\WorkflowEventStore;
+use TakepartMedia\Workflows\Support\Modules;
 
 /**
  * The dashboard's top row: four key figures — "in my queue", "awaiting
@@ -85,7 +86,9 @@ class QueueStats extends Widget
 
         $review = $presets->subjects(StatsPresets::AWAITING_APPROVAL, $only);
         $reviewCount = $posts->matchingPostCount($review, $only);
-        $failedCount = $posts->matchingPostCount($presets->subjects(StatsPresets::FAILED_TRANSLATIONS, $only), $only);
+        // Failed rewrites only exist with the plain-language module.
+        $withFailed = Modules::plainLanguage();
+        $failedCount = $withFailed ? $posts->matchingPostCount($presets->subjects(StatsPresets::FAILED_TRANSLATIONS, $only), $only) : 0;
 
         // Card 1 uses the SAME code path as the "My queue" widget — one call to
         // PersonalWorkItems::assignedTo() — rather than a cheaper `count()` over
@@ -97,7 +100,7 @@ class QueueStats extends Widget
         return [
             'name' => 'workflows-queue-stats-widget',
             'props' => [
-                'cards' => [
+                'cards' => array_values(array_filter([
                     $this->card(
                         __('workflows::messages.widget_stats_queue'),
                         $assigned->count(),
@@ -123,7 +126,7 @@ class QueueStats extends Widget
                         note: $reviewCount === 0 ? '' : $this->oldestSince($review, app(WorkflowEventStore::class)),
                         link: $this->presetLink(StatsPresets::AWAITING_APPROVAL, $presets, $only),
                     ),
-                    $this->card(
+                    $withFailed ? $this->card(
                         __('workflows::messages.widget_stats_failed'),
                         $failedCount,
                         'red',
@@ -144,9 +147,9 @@ class QueueStats extends Widget
                             ]
                             : null,
                         link: $this->presetLink(StatsPresets::FAILED_TRANSLATIONS, $presets, $only),
-                    ),
+                    ) : null,
                     $this->publishedCard($presets, $posts, $only),
-                ],
+                ])),
             ],
         ];
     }
