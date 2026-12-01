@@ -443,6 +443,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Subjects
+    |--------------------------------------------------------------------------
+    |
+    | Eloquent models a workflow can govern without Runway. Each entry maps a
+    | handle to a class implementing Contracts\SubjectProvider (base:
+    | Subjects\ModelProvider); a workflow lists the handle under `models:` in
+    | its YAML. Runway resources keep working through `runway:`.
+    | See docs/en/extending/eloquent-subjects.md.
+    |
+    */
+
+    'subjects' => [
+        // 'case' => \App\Workflows\CaseFileProvider::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Detail views
     |--------------------------------------------------------------------------
     |

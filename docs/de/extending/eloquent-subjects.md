@@ -19,6 +19,58 @@ transitions: { … }
 
 Die Subjekt-Id eines Models ist Runways Referenz `runway::<resource>::<key>`. Mit dem Feld `workflow_actions` im Blueprint der Ressource erscheint das Workflow-Panel im Bearbeitungsformular. Statt der Site-Prüfung greifen Runways Rechte `view <resource>` und `edit <resource>`.
 
+## Ohne Runway: eigener Provider
+
+Ein Model, das keine Runway-Ressource ist, bindest du mit einem Provider an. Er sagt dem Addon, wie es das Model findet, benennt und wer es sehen und bearbeiten darf:
+
+```php
+use Illuminate\Database\Eloquent\Model;
+use TakepartMedia\Workflows\Subjects\ModelProvider;
+
+class CaseFileProvider extends ModelProvider
+{
+    public function modelClass(): string
+    {
+        return \App\Models\CaseFile::class;
+    }
+
+    // optional:
+    public function editUrl(Model $model): ?string
+    {
+        return route('cases.edit', $model);
+    }
+
+    public function canEdit($user, Model $model): bool
+    {
+        return $user?->isSuper() || $model->owner_id === $user?->id();
+    }
+}
+```
+
+```php
+// config/workflows.php
+'subjects' => [
+    'case' => \App\Workflows\CaseFileProvider::class,
+],
+```
+
+```yaml
+# resources/workflows/cases.yaml
+name: cases
+models: [case]
+```
+
+Die Subjekt-Id ist dann `model::case::<key>`. Standardmäßig findet `ModelProvider` das Model über seinen Primärschlüssel, nimmt `title` oder `name` als Titel und lässt Super-Admins sowie Nutzer mit den Rechten `view case` / `edit case` zu. Überschreibe `find()`, `title()`, `editUrl()`, `canView()` und `canEdit()` nach Bedarf.
+
+Ohne Statamic-Formular gibt es kein Workflow-Panel im Bearbeitungsformular. Verlinke aus deiner eigenen Oberfläche auf die Detailseite des Workflows:
+
+```php
+$subject = \TakepartMedia\Workflows\Subjects\Subjects::forModel($case);
+$url = app(\TakepartMedia\Workflows\Workflow\InstanceUrl::class)->for($subject->id(), 'cases');
+```
+
+Dort stehen Status, Transitionen, Zuständige, Kommentare und Verlauf wie bei jedem anderen Subjekt.
+
 ## Place im Model-Attribut halten
 
 Mit `metadata.state_attribute` schreibt jede Zustandsänderung die Place auch in dieses Attribut, egal ob durch eine Transition, eine manuelle Korrektur oder einen Befehl. Das passiert in derselben Datenbanktransaktion wie die Zustandszeile. Lehnt das Model das Speichern ab, wird auch der Zustand zurückgerollt.

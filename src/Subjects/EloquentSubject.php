@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use StatamicRadPack\Runway\Resource;
+use TakepartMedia\Workflows\Contracts\SubjectProvider;
 
 /**
  * An Eloquent model governed by a workflow, exposed in the CP as a Runway
@@ -21,17 +22,28 @@ use StatamicRadPack\Runway\Resource;
  */
 class EloquentSubject
 {
+    /**
+     * @param  Resource|SubjectProvider  $resource  the Runway resource, or a
+     *                                              project provider (config → subjects)
+     * @param  string|null  $handle  the provider's handle (Runway: the resource's)
+     */
     public function __construct(
         private Model $model,
-        private readonly Resource $resource,
+        private readonly Resource|SubjectProvider $resource,
+        private readonly ?string $handle = null,
     ) {}
+
+    private function provider(): ?SubjectProvider
+    {
+        return $this->resource instanceof SubjectProvider ? $this->resource : null;
+    }
 
     /**
      * The workflow subject id: Runway's reference of the model.
      */
     public function id(): string
     {
-        return Subjects::PREFIX.$this->resource->handle().'::'.$this->model->getKey();
+        return ($this->provider() ? Subjects::MODEL_PREFIX : Subjects::PREFIX).$this->resourceHandle().'::'.$this->model->getKey();
     }
 
     /**
@@ -45,9 +57,9 @@ class EloquentSubject
     /**
      * The Runway resource the model belongs to.
      */
-    public function resource(): Resource
+    public function resource(): ?Resource
     {
-        return $this->resource;
+        return $this->resource instanceof Resource ? $this->resource : null;
     }
 
     /**
@@ -55,7 +67,7 @@ class EloquentSubject
      */
     public function resourceHandle(): string
     {
-        return $this->resource->handle();
+        return $this->provider() ? (string) $this->handle : $this->resource->handle();
     }
 
     /**
@@ -92,7 +104,7 @@ class EloquentSubject
     {
         $fresh = $this->model->fresh();
 
-        return $fresh === null ? null : new self($fresh, $this->resource);
+        return $fresh === null ? null : new self($fresh, $this->resource, $this->handle);
     }
 
     /**
@@ -100,6 +112,10 @@ class EloquentSubject
      */
     public function title(): string
     {
+        if ($provider = $this->provider()) {
+            return $provider->title($this->model);
+        }
+
         $field = $this->resource->titleField();
         $title = $field ? $this->model->getAttribute($field) : null;
 
@@ -114,6 +130,10 @@ class EloquentSubject
      */
     public function editUrl(): ?string
     {
+        if ($provider = $this->provider()) {
+            return $provider->editUrl($this->model);
+        }
+
         if (! Route::has('statamic.cp.runway.edit')) {
             return null;
         }
@@ -147,6 +167,10 @@ class EloquentSubject
      */
     public function editableBy($user): bool
     {
+        if ($provider = $this->provider()) {
+            return $provider->canEdit($user, $this->model);
+        }
+
         return $user !== null && ! $this->resource->readOnly()
             && ($user->isSuper() || $user->hasPermission('edit '.$this->resource->handle()));
     }
@@ -156,6 +180,10 @@ class EloquentSubject
      */
     public function viewableBy($user): bool
     {
+        if ($provider = $this->provider()) {
+            return $provider->canView($user, $this->model);
+        }
+
         return $user !== null
             && ($user->isSuper() || $user->hasPermission('view '.$this->resource->handle()));
     }

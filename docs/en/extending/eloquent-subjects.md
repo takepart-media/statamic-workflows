@@ -19,6 +19,58 @@ transitions: { … }
 
 The subject id of a model is Runway's reference, `runway::<resource>::<key>`. Add the `workflow_actions` field to the resource's blueprint to show the workflow panel on the edit form. Runway's own `view <resource>` and `edit <resource>` permissions replace the site checks entries go through.
 
+## Without Runway: a provider of your own
+
+A model that is not a Runway resource is bound through a provider. It tells the addon how to find the model, what to call it and who may see and edit it:
+
+```php
+use Illuminate\Database\Eloquent\Model;
+use TakepartMedia\Workflows\Subjects\ModelProvider;
+
+class CaseFileProvider extends ModelProvider
+{
+    public function modelClass(): string
+    {
+        return \App\Models\CaseFile::class;
+    }
+
+    // optional:
+    public function editUrl(Model $model): ?string
+    {
+        return route('cases.edit', $model);
+    }
+
+    public function canEdit($user, Model $model): bool
+    {
+        return $user?->isSuper() || $model->owner_id === $user?->id();
+    }
+}
+```
+
+```php
+// config/workflows.php
+'subjects' => [
+    'case' => \App\Workflows\CaseFileProvider::class,
+],
+```
+
+```yaml
+# resources/workflows/cases.yaml
+name: cases
+models: [case]
+```
+
+The subject id is then `model::case::<key>`. By default `ModelProvider` finds the model by its primary key, takes `title` or `name` as the title and admits super admins and users with the permissions `view case` / `edit case`. Override `find()`, `title()`, `editUrl()`, `canView()` and `canEdit()` as needed.
+
+Without a Statamic form there is no workflow panel in the edit form. Link to the workflow's detail page from your own UI:
+
+```php
+$subject = \TakepartMedia\Workflows\Subjects\Subjects::forModel($case);
+$url = app(\TakepartMedia\Workflows\Workflow\InstanceUrl::class)->for($subject->id(), 'cases');
+```
+
+It shows state, transitions, assignees, comments and history like for any other subject.
+
 ## Keep the place in a model attribute
 
 With `metadata.state_attribute`, every state change (a transition, a manual state change, a place migration by command) also writes the place into that attribute. The write happens in the same database transaction as the state row, so a save the model refuses rolls the state back as well.

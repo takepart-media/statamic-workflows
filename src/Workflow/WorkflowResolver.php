@@ -94,7 +94,9 @@ class WorkflowResolver
      */
     public function resources(array $raw): array
     {
-        return array_values(array_filter((array) ($raw['runway'] ?? []), 'is_string'));
+        // `runway:` for Runway resources, `models:` for project providers
+        // (config → subjects) — one list of handles either way.
+        return array_values(array_unique(array_filter([...(array) ($raw['runway'] ?? []), ...(array) ($raw['models'] ?? [])], 'is_string')));
     }
 
     /**

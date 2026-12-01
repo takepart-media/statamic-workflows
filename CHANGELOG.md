@@ -37,6 +37,11 @@ All notable changes to this addon. The format is based on
   `Contracts\QueueView` for extra props; `workflows:make-view --type=queue`).
   `Widgets\WorkflowWidget` gives a project widget the rows of the built-in
   cards, and `workflows:make-widget` scaffolds one.
+- **Models without Runway.** A `Contracts\SubjectProvider` (base:
+  `Subjects\ModelProvider`) in `config/workflows.php → subjects` makes any
+  Eloquent model a workflow subject; a workflow lists it under `models:`.
+  Ids read `model::<handle>::<key>`, and the provider decides title, edit URL
+  and who may see and edit it.
 
 ## [1.4.0] - 2026-12-01
 
