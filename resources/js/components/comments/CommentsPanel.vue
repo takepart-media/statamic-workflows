@@ -66,6 +66,8 @@ const props = defineProps({
     // A new comment asked for in the editor (bardCommentMarks.js):
     // { uuid, handle, quote, offset, unsaved, nonce } — a fresh nonce each time.
     compose: { type: Object, default: null },
+    // Open at one comment: { id, nonce } (a `?comment=` link).
+    focus: { type: Object, default: null },
 });
 
 const emit = defineEmits(['badge', 'update:open']);
@@ -125,6 +127,20 @@ watch(
             store.composer.value = { ...store.composer.value, quote: target.quote, offset: target.offset ?? null };
         }
         unsavedPassage.value = target.unsaved ? target.uuid : null;
+    },
+    { immediate: true },
+);
+
+watch(
+    () => props.focus,
+    (focus) => {
+        if (focus?.id == null) return;
+        // Not openAtComment(): without a margin that opens a popover at the
+        // passage, which the editor does not have.
+        const thread = store.threads.value.find((t) => t.comments.some((c) => String(c.id) === String(focus.id)));
+        if (!thread) return;
+        if (thread.resolved) store.setFilter('all');
+        store.activateThread(thread.id, { scrollPage: false });
     },
     { immediate: true },
 );

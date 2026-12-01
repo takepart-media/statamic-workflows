@@ -42,6 +42,34 @@
                     />
                 </ProblemField>
 
+                <!-- Views of this workflow (metadata.views, Views\WorkflowViews):
+                     which detail page, and whether it has a manager page and
+                     shows up in the dashboard widgets. -->
+                <ProblemField
+                    :label="__('workflows::messages.settings_field_view_detail')"
+                    :instructions="__('workflows::messages.settings_field_view_detail_hint')"
+                    path="metadata.views.detail"
+                >
+                    <Select
+                        adaptive-width
+                        :model-value="views.detail || defaultDetailView"
+                        :options="detailViewOptions"
+                        @update:model-value="(v) => setView('detail', v === defaultDetailView ? null : v)"
+                    />
+                </ProblemField>
+                <Field
+                    :label="__('workflows::messages.settings_field_view_queue')"
+                    :instructions="__('workflows::messages.settings_field_view_queue_hint')"
+                >
+                    <Checkbox solo :model-value="views.queue !== false" @update:model-value="(v) => setView('queue', v ? null : false)" />
+                </Field>
+                <Field
+                    :label="__('workflows::messages.settings_field_view_widgets')"
+                    :instructions="__('workflows::messages.settings_field_view_widgets_hint')"
+                >
+                    <Checkbox solo :model-value="views.widgets !== false" @update:model-value="(v) => setView('widgets', v ? null : false)" />
+                </Field>
+
                 <!-- Only when auto-detection would fail (no allow_publish place)
                      or an override is stored, so it can be cleared. -->
                 <ProblemField
@@ -701,6 +729,21 @@ const nav = computed(() => model.workflow.metadata.nav ?? {});
 const sla = computed(() => model.workflow.metadata.sla);
 
 const setMeta = (key, value) => editor.api.updateWorkflow({ metadata: { [key]: value } });
+
+// metadata.views — only what differs from the default is stored (null = default).
+const views = computed(() => meta.value.views ?? {});
+const defaultDetailView = computed(() => (isLocalization.value ? 'translation' : 'default'));
+const detailViewOptions = computed(() =>
+    (editor.options.viewOptions ?? [])
+        .filter((o) => o.value !== 'translation' || defaultDetailView.value === 'translation')
+        .map(({ value, label }) => ({ value, label })),
+);
+function setView(key, value) {
+    const next = { ...views.value };
+    if (value === null || value === undefined) delete next[key];
+    else next[key] = value;
+    setMeta('views', Object.keys(next).length ? next : null);
+}
 
 // plain_language_skip_fields as a comma-separated input. The typed text is kept
 // locally so "a, " survives until the next handle is typed; the model only ever

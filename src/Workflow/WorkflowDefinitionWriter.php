@@ -11,6 +11,7 @@ use TakepartMedia\Workflows\Content\ContentFieldCatalog;
 use TakepartMedia\Workflows\Mail\MailTypes;
 use TakepartMedia\Workflows\Workflow\SourceViewRules;
 use TakepartMedia\Workflows\Support\Modules;
+use TakepartMedia\Workflows\Workflow\Views\InstanceViews;
 
 /**
  * Writes workflow YAMLs from the CP editor. The writer is deliberately narrow:
@@ -1609,6 +1610,46 @@ class WorkflowDefinitionWriter
                     'value' => is_string($orientation) ? $orientation : gettype($orientation),
                     'known' => implode(', ', ProgressSteps::ORIENTATIONS),
                 ]);
+            }
+        });
+
+        // Which views the workflow has (Views\WorkflowViews). The detail view
+        // must be one this workflow may pick — `translation` only for a
+        // localization workflow, a project view only where it is offered.
+        $this->at('metadata.views', function () use ($definition) {
+            $views = $definition['metadata']['views'] ?? null;
+            if ($views === null) {
+                return;
+            }
+            if (! is_array($views)) {
+                $this->fail('views_invalid');
+            }
+
+            foreach (array_keys($views) as $key) {
+                if (! in_array($key, ['detail', 'queue', 'widgets'], true)) {
+                    $this->fail('views_invalid');
+                }
+            }
+
+            foreach (['queue', 'widgets'] as $key) {
+                if (array_key_exists($key, $views) && ! is_bool($views[$key])) {
+                    $this->fail('views_invalid');
+                }
+            }
+
+            $detail = $views['detail'] ?? null;
+            if ($detail !== null) {
+                $allowed = InstanceViews::forWorkflow(
+                    (string) ($definition['name'] ?? ''),
+                    app(WorkflowResolver::class)->isLocalizationWorkflow($definition),
+                );
+
+                if (! is_string($detail) || ! isset($allowed[$detail])) {
+                    $this->fail('view_detail_unknown', [
+                        'value' => is_string($detail) ? $detail : gettype($detail),
+                        'known' => implode(', ', array_keys($allowed)),
+                    ], 'metadata.views.detail');
+                }
             }
         });
 

@@ -158,6 +158,7 @@ Everything under the top-level `metadata` key.
 | `history_fields` | list | all fields | Field handles the history diff shows. Anything not listed is ignored. |
 | `content_fields` | list | automatic | Top-level fields that are this workflow's content, in reading order. Each handle must exist in at least one blueprint of the governed collections and be readable. See [Content fields](extending/content-fields.md). |
 | `progress_orientation` | string | `horizontal` | Layout of the progress bar on the detail page: `horizontal` or `vertical`. |
+| `views` | map | as before | Which views the workflow has: `detail` (`default`, `translation`, `none` or your own, see [Custom views](extending/views.md)), `queue` (listing page, `true`/`false`) and `widgets` (in the dashboard widgets, `true`/`false`). Without a detail view, links from mails and widgets lead to the entry editor. In the editor under Settings › General. |
 | `seed_published_place` | string | auto | The place backfilled entries get when their work is already done. Needed when no place has `allow_publish` (a translation flow that ends in "Approved", for example). Must be a place of this workflow. |
 | `editor` | map | — | Node positions and viewport of the graph editor. Written by the editor; nothing at runtime reads it. |
 

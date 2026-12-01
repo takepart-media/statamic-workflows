@@ -13,6 +13,13 @@ All notable changes to this addon. The format is based on
   needs a switched-off module is not loaded; the settings list it as "Module
   disabled", and the module's templates, action types, mail type, commands,
   schedule, routes and dashboard card go away. Both default to on.
+- **Views per workflow.** `metadata.views` picks the detail page (`default`,
+  `translation`, `none` or a project view from `config/workflows.php → views`)
+  and switches the listing page (`queue`) and the dashboard widgets
+  (`widgets`) per workflow; all three are in the graph editor under General.
+  Without a detail page, instance links lead to the entry editor and a
+  `?comment=` opens the comment panel there. A project view gets the base
+  props of the summary plus whatever its `Contracts\InstanceView` adds.
 
 ## [1.4.0] - 2026-12-01
 

@@ -158,6 +158,7 @@ Alles unter dem Schlüssel `metadata` auf oberster Ebene.
 | `history_fields` | list | alle Felder | Feld-Handles, die der Verlaufs-Diff zeigt. Alles andere wird ignoriert. |
 | `content_fields` | list | automatisch | Die Felder oberster Ebene, die der Inhalt dieses Workflows sind, in Lesereihenfolge. Jeder Handle muss in mindestens einem Blueprint der verwalteten Collections vorkommen und lesbar sein. Siehe [Inhaltsfelder](extending/content-fields.md). |
 | `progress_orientation` | string | `horizontal` | Ausrichtung der Fortschrittsleiste auf der Detailseite: `horizontal` oder `vertical`. |
+| `views` | map | wie bisher | Welche Ansichten der Workflow hat: `detail` (`default`, `translation`, `none` oder eine eigene, siehe [Eigene Ansichten](extending/views.md)), `queue` (Listen-Seite, `true`/`false`) und `widgets` (in den Dashboard-Widgets, `true`/`false`). Ohne Detailansicht führen Links aus Mails und Widgets in den Eintrags-Editor. Im Editor unter Einstellungen › Allgemein. |
 | `seed_published_place` | string | automatisch | Der Place, den nachgetragene Einträge bekommen, deren Arbeit schon getan ist. Nötig, wenn kein Place `allow_publish` hat (etwa ein Übersetzungsablauf, der in „Freigegeben“ endet). Muss ein Place dieses Workflows sein. |
 | `editor` | map | — | Knotenpositionen und Ansicht des Graph-Editors. Schreibt der Editor; zur Laufzeit liest es niemand. |
 

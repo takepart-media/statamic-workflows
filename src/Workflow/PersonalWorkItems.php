@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Statamic\Facades\Entry;
 use TakepartMedia\Workflows\Subjects\Subjects;
 use Statamic\Facades\Site;
+use TakepartMedia\Workflows\Workflow\Views\WorkflowViews;
 
 /**
  * One user's work items across every active workflow — the rows behind the
@@ -247,7 +248,7 @@ class PersonalWorkItems
             // null for workflows without metadata.nav — no manager page to
             // link to, same fallback logic as AssignedPosts::managerUrl().
             $slug = $this->urls->navSlug($workflow);
-            $managerUrl = $slug === null ? null : cp_route('workflows.workflow', ['slug' => $slug]);
+            $managerUrl = $slug === null || ! WorkflowViews::queue($raw) ? null : cp_route('workflows.workflow', ['slug' => $slug]);
             // One aggregate for the whole workflow, not one query per row.
             $eventTimes = $withMeta ? $this->events->latestEventTimesByWorkflow($workflow) : [];
             // The same two aggregates the manager listings read: open comments,

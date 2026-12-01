@@ -36,6 +36,7 @@ use TakepartMedia\Workflows\Workflow\WorkflowStateStore;
 use TakepartMedia\Workflows\Support\Modules;
 use TakepartMedia\Workflows\Workflow\TransitionActions;
 use TakepartMedia\Workflows\Workflow\PlaceActions;
+use TakepartMedia\Workflows\Workflow\Views\InstanceViews;
 
 /**
  * Super-admin-only workflow administration: the settings index (create,
@@ -635,6 +636,13 @@ class WorkflowSettingsController extends CpController
             // action types that leaves — the editor offers exactly what the
             // writer accepts.
             'modules' => Modules::states(),
+            // The detail views this workflow may pick (Views\InstanceViews):
+            // built-in ones plus the project's, `translation` included — the
+            // editor offers that one only to a localization workflow.
+            'viewOptions' => collect(InstanceViews::forWorkflow($workflow, true))
+                ->map(fn (array $view) => ['value' => $view['handle'], 'label' => $view['label']])
+                ->values()
+                ->all(),
             'builtInActionTypes' => [
                 'transition' => TransitionActions::types(),
                 'place' => PlaceActions::types(),

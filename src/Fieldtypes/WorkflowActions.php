@@ -13,6 +13,7 @@ use TakepartMedia\Workflows\Workflow\InstanceUrl;
 use TakepartMedia\Workflows\Workflow\RevisionPublishers;
 use TakepartMedia\Workflows\Workflow\WorkflowCommentStore;
 use TakepartMedia\Workflows\Workflow\WorkflowResolver;
+use TakepartMedia\Workflows\Workflow\Views\WorkflowViews;
 
 /**
  * Display-only panel inside the entry editor that surfaces the workflow
@@ -132,7 +133,9 @@ class WorkflowActions extends Fieldtype
             // transition — the workflow instance summary. Chosen over a plain
             // page reload so the redaktion sees the full History + Actions
             // rather than a stale entry editor.
-            'workflow_url' => app(InstanceUrl::class)->for($id, $workflow),
+            // Null without a page of its own (`metadata.views.detail: none`): the
+            // client then reloads the editor instead.
+            'workflow_url' => WorkflowViews::hasDetail($raw) ? app(InstanceUrl::class)->for($id, $workflow) : null,
             // The comment panel next to the transitions: loaded on demand from
             // here (WorkflowController::comments()). The two counts only seed the
             // header button's badge before that first load — bulk numbers, so a

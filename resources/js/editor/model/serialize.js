@@ -187,6 +187,18 @@ export function serializeMetadata(source) {
     if (!metadata.progress_orientation || metadata.progress_orientation === DEFAULT_PROGRESS_ORIENTATION) {
         delete metadata.progress_orientation;
     }
+    // metadata.views: nur Abweichungen vom Standard (Views\WorkflowViews) —
+    // ohne eine bleibt der Schlüssel ganz weg.
+    if (metadata.views && typeof metadata.views === 'object') {
+        const views = {};
+        if (metadata.views.detail) views.detail = metadata.views.detail;
+        if (metadata.views.queue === false) views.queue = false;
+        if (metadata.views.widgets === false) views.widgets = false;
+        if (Object.keys(views).length) metadata.views = views;
+        else delete metadata.views;
+    } else {
+        delete metadata.views;
+    }
     // Credentials never belong in this YAML.
     for (const key of CREDENTIAL_METADATA_KEYS) {
         delete metadata[key];

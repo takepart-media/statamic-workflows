@@ -73,6 +73,9 @@ use TakepartMedia\Workflows\Workflow\WorkflowStateStore;
 use TakepartMedia\Workflows\Workflow\WorkflowTransitioner;
 use TakepartMedia\Workflows\Workflow\WorkflowWatchStore;
 use TakepartMedia\Workflows\Support\Modules;
+use TakepartMedia\Workflows\Workflow\Views\InstanceViewContext;
+use TakepartMedia\Workflows\Workflow\Views\InstanceViews;
+use TakepartMedia\Workflows\Workflow\Views\WorkflowViews;
 
 /**
  * Serves the CP workflow manager: listings, the instance summary, and the
@@ -2719,6 +2722,13 @@ class WorkflowController extends CpController
         abort_if($name === null, 404);
 
         $raw = $loader->raw($name);
+
+        // No manager page for this workflow (`metadata.views.queue: false`): the
+        // dashboard is where its work is listed.
+        if (! WorkflowViews::queue($raw)) {
+            return redirect()->to(cp_route('dashboard'));
+        }
+
         $collections = $raw['collections'] ?? [];
         $create = $this->createOptions($name, $raw);
 
@@ -2819,6 +2829,10 @@ class WorkflowController extends CpController
 
         $request->query->set('workflow', $workflow);
 
+        if ($fallback = $this->detailFallback($request, $id)) {
+            return $fallback;
+        }
+
         [$component, $props] = $this->buildInstancePayload($request, $id);
 
         return Inertia::render($component, $props);
@@ -2836,6 +2850,10 @@ class WorkflowController extends CpController
         abort_if($entry === null, 404);
 
         $workflow = $this->workflowFor($entry, $request->query('workflow'));
+
+        if ($fallback = $this->detailFallback($request, $id)) {
+            return $fallback;
+        }
 
         if ($workflow !== null && ($slug = $this->navSlug($workflow)) !== null) {
             return redirect()->to(cp_route('workflows.workflow.show', ['slug' => $slug, 'id' => $id]));
@@ -3014,7 +3032,8 @@ class WorkflowController extends CpController
         return response()->json([
             ...$this->commentProps($entry, $id, $workflow),
             'blocks' => $blocks,
-            'instanceUrl' => $this->instanceUrl($id, $workflow),
+            // Null without a detail page: "view in the text" has nowhere to go.
+            'instanceUrl' => WorkflowViews::hasDetail(app(DefinitionLoader::class)->raw($workflow)) ? $this->instanceUrl($id, $workflow) : null,
         ]);
     }
 
@@ -3149,7 +3168,12 @@ class WorkflowController extends CpController
         ];
 
         // Site-by-site translation detail: source vs this localization.
-        if (($raw['metadata']['detail'] ?? 'default') === 'translation') {
+        // Which page renders it — `metadata.views.detail` (Views\WorkflowViews).
+        // The translation page only ever for a localization workflow: it reads
+        // the source/target machinery that only such a workflow has.
+        $view = WorkflowViews::detail($raw);
+
+        if ($view === InstanceViews::TRANSLATION && app(WorkflowResolver::class)->isLocalizationWorkflow($raw)) {
             // The left panel is a provenance comparison: "this version, next to the
             // one it was made from". Two versions have nothing to the left of them —
             // the resolved source itself, and the post's ORIGIN.
@@ -3251,7 +3275,48 @@ class WorkflowController extends CpController
         // editor has no use for a blueprint handle either.
         $props['isSuper'] = $this->isSuperAdmin();
 
+        // A project's own view (config/workflows.php → views): its Inertia
+        // component, the base props above and whatever its class adds.
+        $custom = InstanceViews::find($view);
+        if ($custom !== null && ! $custom['built_in'] && $custom['component'] !== null) {
+            $extra = InstanceViews::instance($view)?->props(new InstanceViewContext(
+                subject: $entry,
+                workflow: $workflow,
+                definition: $raw,
+                state: $current,
+                props: $props,
+                request: $request,
+                user: User::current(),
+            )) ?? [];
+
+            return [$custom['component'], [...$props, ...$extra, 'view' => $view]];
+        }
+
         return ['WorkflowsInstance', $props];
+    }
+
+    /**
+     * A workflow without a page of its own (`metadata.views.detail: none`): the
+     * instance URL leads to the entry editor instead, with a `?comment=` passed
+     * along — the editor's comment panel opens at that thread. Null while the
+     * workflow does have a page.
+     */
+    private function detailFallback(Request $request, string $id): ?\Illuminate\Http\RedirectResponse
+    {
+        $subject = Subjects::find($id);
+        abort_if($subject === null, 404);
+
+        $workflow = $this->workflowFor($subject, $request->query('workflow'));
+        if ($workflow === null || WorkflowViews::hasDetail(app(DefinitionLoader::class)->raw($workflow))) {
+            return null;
+        }
+
+        $edit = method_exists($subject, 'editUrl') ? $subject->editUrl() : null;
+        abort_if(! $edit, 404);
+
+        $comment = $request->query('comment');
+
+        return redirect()->to($comment ? $edit.(str_contains($edit, '?') ? '&' : '?').'comment='.urlencode((string) $comment) : $edit);
     }
 
     /**

@@ -164,6 +164,7 @@ const SECTIONS = {
     nav: 'general',
     seed_published_place: 'general',
     progress_orientation: 'general',
+    views: 'general',
     default_assignee_group: 'permissions',
     assign_creator: 'permissions',
     post_creator_groups: 'permissions',

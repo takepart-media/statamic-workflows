@@ -248,6 +248,8 @@ const props = defineProps({
     colorOptions: { type: Array, default: () => [] },
     variantOptions: { type: Array, default: () => [] },
     progressOrientationOptions: { type: Array, default: () => [] },
+    // Views\\InstanceViews for this workflow: [{ value, label }].
+    viewOptions: { type: Array, default: () => [] },
     // Support\Modules: { localization: bool, plain_language: bool }.
     modules: { type: Object, default: () => ({}) },
     // The built-in action types the server accepts with these modules —

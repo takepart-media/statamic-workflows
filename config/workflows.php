@@ -443,6 +443,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Detail views
+    |--------------------------------------------------------------------------
+    |
+    | A project's own detail pages for workflow posts, on top of the built-in
+    | `default`, `translation` and `none`. Each workflow picks one in the graph
+    | editor (metadata.views.detail). `component` is the Inertia page name the
+    | project's cp.js registers; `class` (optional) implements
+    | Contracts\InstanceView and adds props; `workflows` (optional) limits
+    | where the view is offered. `php artisan workflows:make-view` scaffolds
+    | all of it. See docs/en/extending/views.md.
+    |
+    */
+
+    'views' => [
+        // 'press' => [
+        //     'label' => 'Pressemitteilung',
+        //     'component' => 'PressInstanceView',
+        //     'class' => \App\Workflows\Views\PressView::class,
+        //     'workflows' => ['postmanager'],
+        // ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | CP navigation
     |--------------------------------------------------------------------------
     |

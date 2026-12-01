@@ -7,6 +7,7 @@ use Illuminate\Support\Str;
 use Statamic\Facades\Entry;
 use TakepartMedia\Workflows\Subjects\Subjects;
 use Statamic\Facades\Site;
+use TakepartMedia\Workflows\Workflow\Views\WorkflowViews;
 
 /**
  * Subject ids → a page of openable posts, plus the manager-page and label
@@ -133,11 +134,26 @@ class SubjectLinks
      * A workflow's manager page, or null where it has none (`metadata.nav`
      * absent). Callers render that case unlinked rather than as a dead link.
      */
+    /** @return array<string, mixed> */
+    private function rawOrEmpty(string $workflow): array
+    {
+        try {
+            return $this->loader->raw($workflow);
+        } catch (\InvalidArgumentException) {
+            return [];
+        }
+    }
+
     public function managerUrl(string $workflow): ?string
     {
         $slug = $this->urls->navSlug($workflow);
 
-        return $slug === null ? null : cp_route('workflows.workflow', ['slug' => $slug]);
+        // A workflow can do without its manager page (`metadata.views.queue`).
+        if ($slug === null || ! WorkflowViews::queue($this->rawOrEmpty($workflow))) {
+            return null;
+        }
+
+        return cp_route('workflows.workflow', ['slug' => $slug]);
     }
 
     /**

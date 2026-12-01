@@ -77,6 +77,7 @@
         :axios="axios"
         :marks="!inInlineForm()"
         :compose="commentsPanel.compose"
+        :focus="commentsPanel.focus"
         @badge="(b) => (commentBadge = b)"
     />
 
@@ -320,7 +321,7 @@ const teleportTarget = ref(null);
 // Comment panel: the button's badge starts from the server's bulk counts and
 // follows the loaded threads once the panel has been opened (CommentsPanel).
 const commentBadge = ref({ count: Number(props.value?.comment_count) || 0, hasNew: (Number(props.value?.new_comment_count) || 0) > 0 });
-const commentsPanel = ref({ open: false, loading: false, error: false, payload: null, compose: null });
+const commentsPanel = ref({ open: false, loading: false, error: false, payload: null, compose: null, focus: null });
 
 // New comments from the editor itself — the Bard toolbar button and the `+` on
 // a set (bardCommentMarks.js): open the panel with a composer for that passage.
@@ -858,6 +859,13 @@ onMounted(async () => {
     // With comments around, load them right away: the Bard fields mark the
     // commented passages from them. Not awaited — the header must not wait.
     if (commentBadge.value.count > 0 && !inInlineForm()) loadComments();
+    // A link to a comment (`?comment=<id>`, e.g. from a mention mail of a
+    // workflow without a detail page) opens the panel at that thread.
+    const linked = !inInlineForm() && new URLSearchParams(window.location.search).get('comment');
+    if (linked && props.value?.comments_url) {
+        commentsPanel.value.focus = { id: linked, nonce: Date.now() };
+        openComments();
+    }
     await loadActions();
     // Statamic mounts the header before this fieldtype in most cases; wait a
     // frame anyway so a query is safe even on slower renders.

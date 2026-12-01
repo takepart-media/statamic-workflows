@@ -271,6 +271,14 @@ describe('metadata cleanup', () => {
         expect(serialize(model).metadata.progress_orientation).toBe('vertical');
     });
 
+    it('keeps only the views that differ from the default', () => {
+        expect(serialize(normalize({ metadata: {} })).metadata).not.toHaveProperty('views');
+        expect(serialize(normalize({ metadata: { views: null } })).metadata).not.toHaveProperty('views');
+        expect(serialize(normalize({ metadata: { views: { queue: true, widgets: true } } })).metadata).not.toHaveProperty('views');
+        expect(serialize(normalize({ metadata: { views: { detail: 'none', queue: false, widgets: true, extra: 1 } } })).metadata.views)
+            .toEqual({ detail: 'none', queue: false });
+    });
+
     it('sends revisions only as a real choice', () => {
         expect(serialize(normalize({ metadata: {} })).metadata).not.toHaveProperty('revisions');
         expect(serialize(normalize({ metadata: { revisions: false } })).metadata.revisions).toBe(false);
