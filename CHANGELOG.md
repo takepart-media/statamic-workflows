@@ -6,6 +6,8 @@ All notable changes to this addon. The format is based on
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-01
+
 ### Added
 
 - **Optional modules.** `config/workflows.php → modules` switches
@@ -343,7 +345,8 @@ First release on Packagist.
   warns when a collection of a publishing workflow has no revisions; enable
   them with the new "Revisions" setting.
 
-[Unreleased]: https://github.com/takepart-media/statamic-workflows/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/takepart-media/statamic-workflows/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/takepart-media/statamic-workflows/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/takepart-media/statamic-workflows/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/takepart-media/statamic-workflows/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/takepart-media/statamic-workflows/compare/v1.1.0...v1.2.0
