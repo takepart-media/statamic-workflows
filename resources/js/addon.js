@@ -15,6 +15,28 @@ import WorkflowStatusWidget from './components/WorkflowStatusWidget.vue'
 import WorkflowsOverviewWidget from './components/WorkflowsOverviewWidget.vue'
 import { bardCommentMarks, commentFromEditor } from './components/comments/bardCommentMarks.js'
 import { entrySaved, hasComposer } from './components/comments/editorMarks.js'
+import WorkflowProgress from './components/WorkflowProgress.vue'
+import WorkflowHistory from './components/WorkflowHistory.vue'
+import ContentBlocks from './components/ContentBlocks.vue'
+import CommentsMargin from './components/comments/CommentsMargin.vue'
+import CommentsPopover from './components/comments/CommentsPopover.vue'
+import { useComments } from './components/comments/useComments.js'
+import { humanize, registerStateColors, registerStateLabels, stateColor } from './support/states.js'
+import { applyTransition, canApplyDirectly } from './support/applyTransition.js'
+
+// The addon's building blocks for a project's own pages (a detail view from
+// `php artisan workflows:make-view`, see docs/en/extending/views.md). Set
+// before booting so a project's cp.js can read it in its own booting callback.
+// A stable surface: what is in here is documented, everything else stays
+// internal.
+window.Statamic.$workflows = {
+    components: { WorkflowProgress, WorkflowHistory, ContentBlocks, CommentsMargin, CommentsPopover },
+    pages: { Instance: WorkflowInstanceDetail },
+    useComments,
+    states: { humanize, registerStateColors, registerStateLabels, stateColor },
+    applyTransition,
+    canApplyDirectly,
+}
 
 Statamic.booting(() => {
     Statamic.$inertia.register('WorkflowsQueue', WorkflowQueue)

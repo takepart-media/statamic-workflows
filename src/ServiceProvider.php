@@ -22,6 +22,7 @@ use TakepartMedia\Workflows\Console\UndoAutoTransitionCommand;
 use TakepartMedia\Workflows\Support\ActivationBroker;
 use TakepartMedia\Workflows\Workflow\DefinitionLoader;
 use TakepartMedia\Workflows\Support\Modules;
+use TakepartMedia\Workflows\Console\MakeViewCommand;
 
 class ServiceProvider extends AddonServiceProvider
 {
@@ -31,6 +32,7 @@ class ServiceProvider extends AddonServiceProvider
         BackfillPlainLanguageCommand::class,
         DumpWorkflowCommand::class,
         InstallCommand::class,
+        MakeViewCommand::class,
         MakeWorkflowCommand::class,
         PollPlainLanguageCommand::class,
         PruneStatesCommand::class,

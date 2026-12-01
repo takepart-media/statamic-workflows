@@ -28,6 +28,7 @@ Danach trägst du die gewünschten Erweiterungen in `config/workflows.php` ein.
 | [Inhaltsfelder](content-fields.md) | Die Felder deiner Blueprints für Vorschau und Übersetzung zuordnen | `content_fields` | – |
 | [Übersetzung & Einfache Sprache](translation.md) | DeepL und den Einfache-Sprache-Dienst anbinden | `translation` | – |
 | [Eloquent-Models als Subjekte](eloquent-subjects.md) | Workflows für Runway-Models, Transitionen per Guard verhindern, in derselben Transaktion reagieren | `connection`, `actions.*.guard` | `Contracts\TransitionGuard` |
+| [Eigene Ansichten](views.md) | Eine eigene Detailseite für Beiträge eines Workflows, aus den Bausteinen des Addons | `views` | Vue-Seite, optional `Contracts\InstanceView` |
 
 > [!TIP]
 > Mit Code erweiterst du das Addon nur über die beiden Contracts `WorkflowAction` und `WorkflowMail`. Alles andere ist reine Konfiguration.

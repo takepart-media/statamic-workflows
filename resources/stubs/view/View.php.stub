@@ -1,0 +1,24 @@
+<?php
+
+namespace {{ namespace }};
+
+use TakepartMedia\Workflows\Contracts\InstanceView;
+use TakepartMedia\Workflows\Workflow\Views\InstanceViewContext;
+
+/**
+ * Extra props for the "{{ label }}" detail view ({{ component }}.vue).
+ *
+ * The page already gets the base props of the workflow summary; what this
+ * returns is merged on top. $context holds the subject (entry or model), the
+ * workflow, its definition, the current state, the base props, the request
+ * and the user. Keep it cheap and read-only: it runs on every page load.
+ */
+class {{ class }} implements InstanceView
+{
+    public function props(InstanceViewContext $context): array
+    {
+        return [
+            // 'example' => $context->subject->value('title'),
+        ];
+    }
+}

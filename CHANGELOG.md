@@ -20,6 +20,12 @@ All notable changes to this addon. The format is based on
   Without a detail page, instance links lead to the entry editor and a
   `?comment=` opens the comment panel there. A project view gets the base
   props of the summary plus whatever its `Contracts\InstanceView` adds.
+- **`php artisan workflows:make-view`** scaffolds a project's own detail view:
+  the Vue page, the props class, the registration in `resources/js/cp.js` and
+  the declaration in `config/workflows.php`. The addon's building blocks
+  (progress, content blocks, comments, history, `applyTransition`) are
+  available to it under `Statamic.$workflows`. See
+  `docs/en/extending/views.md`.
 
 ## [1.4.0] - 2026-12-01
 
