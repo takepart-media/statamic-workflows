@@ -52,3 +52,12 @@ it('writes a listing page view with --type=queue', function () {
 
     $this->artisan('workflows:make-view', ['name' => 'x', '--type' => 'other', '--root' => $this->root])->assertExitCode(2);
 });
+
+it('drops a trailing _widget, which Statamic cuts off the handle anyway', function () {
+    $this->artisan('workflows:make-widget', ['name' => 'team_widget', '--root' => $this->root])
+        ->expectsOutputToContain("['type' => 'team', 'width' => 50],")
+        ->assertSuccessful();
+
+    expect(File::exists($this->root.'/app/Widgets/TeamWidget.php'))->toBeTrue()
+        ->and(File::get($this->root.'/app/Widgets/TeamWidget.php'))->toContain("protected static \$handle = 'team';");
+});

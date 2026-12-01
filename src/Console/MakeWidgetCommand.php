@@ -29,7 +29,9 @@ class MakeWidgetCommand extends Command
 
     public function handle(): int
     {
-        $handle = Str::snake(trim((string) $this->argument('name')));
+        // Statamic cuts a trailing `_widget` off every widget handle
+        // (Widget::handle()), so the dashboard config would never find it.
+        $handle = Str::of(trim((string) $this->argument('name')))->snake()->replaceMatches('/_widget$/', '')->value();
         if ($handle === '' || ! preg_match('/^[a-z][a-z0-9_]*$/', $handle)) {
             $this->error("Invalid widget handle [{$handle}]: snake_case, starting with a letter.");
 
