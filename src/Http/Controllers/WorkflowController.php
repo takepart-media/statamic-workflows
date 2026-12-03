@@ -3772,9 +3772,38 @@ class WorkflowController extends CpController
                     ];
                 }
 
+                // Who was added to / removed from the responsible people. Names
+                // are resolved now; a since-deleted user falls back to their id
+                // so the record still says who it was.
+                if ($event->type === WorkflowEventStore::ASSIGNEES_CHANGED) {
+                    $people = fn (string $key) => collect((array) data_get($event->data_snapshot, $key, []))
+                        ->map(fn ($userId) => [
+                            'id' => (string) $userId,
+                            'name' => $this->historyUserName((string) $userId),
+                        ])
+                        ->values()
+                        ->all();
+
+                    $row['assignees'] = [
+                        'added' => $people('added'),
+                        'removed' => $people('removed'),
+                    ];
+                }
+
                 return $row;
             })
             ->all();
+    }
+
+    /**
+     * Display name of a user referenced by a History row: name, else email,
+     * else the raw id (a deleted user stays identifiable).
+     */
+    private function historyUserName(string $userId): string
+    {
+        $user = User::find($userId);
+
+        return $user?->name() ?: ($user?->email() ?: $userId);
     }
 
     /**
@@ -3815,7 +3844,7 @@ class WorkflowController extends CpController
                     fn ($q) => $q->whereNotIn('type', self::SAVE_TYPES),
                 )
                 // Comment events carry comment metadata, not an entry snapshot.
-                ->whereNotIn('type', WorkflowEventStore::COMMENT_TYPES)
+                ->whereNotIn('type', WorkflowEventStore::NON_ENTRY_TYPES)
                 ->where(function ($q) use ($target) {
                     $q->where('created_at', '<', $target->created_at)
                         ->orWhere(function ($q) use ($target) {
@@ -3829,7 +3858,7 @@ class WorkflowController extends CpController
             : WorkflowEvent::query()
                 ->where('subject_id', $target->subject_id)
                 ->where('workflow', $target->workflow)
-                ->whereNotIn('type', WorkflowEventStore::COMMENT_TYPES)
+                ->whereNotIn('type', WorkflowEventStore::NON_ENTRY_TYPES)
                 ->orderBy('created_at')
                 ->orderBy('id')
                 ->first();

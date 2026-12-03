@@ -28,6 +28,22 @@ class WorkflowEventStore
     ];
 
     /**
+     * The responsible people changed. Its `data_snapshot` holds
+     * `{added, removed, assignees}` (user ids) — see LogAssigneesChanged.
+     */
+    public const ASSIGNEES_CHANGED = 'assignees_changed';
+
+    /**
+     * Every event whose `data_snapshot` is NOT the entry's field values: the
+     * comment layer and the assignment log. Readers that treat a snapshot as
+     * "the entry at that moment" (latestSnapshot(), the History diff) skip these.
+     */
+    public const NON_ENTRY_TYPES = [
+        ...self::COMMENT_TYPES,
+        self::ASSIGNEES_CHANGED,
+    ];
+
+    /**
      * The two per-workflow AGGREGATES this store answers, memoized for the
      * lifetime of ONE request — the store is bound `scoped`
      * (ServiceProvider::register()), so nothing here outlives the response.
@@ -177,7 +193,7 @@ class WorkflowEventStore
             ->where('subject_id', $subjectId)
             ->where('workflow', $workflow)
             ->whereNotNull('data_snapshot')
-            ->whereNotIn('type', self::COMMENT_TYPES)
+            ->whereNotIn('type', self::NON_ENTRY_TYPES)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->first(['data_snapshot'])
@@ -314,7 +330,7 @@ class WorkflowEventStore
             ->whereIn('to_state', array_values(array_unique($states)))
             // Comment events record the state they were written IN as `to_state`
             // (the history shows it); they are not arrivals.
-            ->whereNotIn('type', self::COMMENT_TYPES)
+            ->whereNotIn('type', self::NON_ENTRY_TYPES)
             ->whereBetween('created_at', [$from, $to])
             // No DISTINCT: MySQL rejects it next to ORDER BY on an unselected
             // column (error 3065); the loop below drops repeats anyway.

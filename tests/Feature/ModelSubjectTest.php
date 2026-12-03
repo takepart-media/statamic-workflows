@@ -205,5 +205,5 @@ it('purges the workflow data of a deleted model and leaves other models alone', 
     ])->sum(fn ($model) => $model::query()->where('subject_id', $id)->count());
 
     expect($rows($subject->id()))->toBe(0)
-        ->and($rows($other->id()))->toBe(3);
+        ->and($rows($other->id()))->toBe(4); // state, transition + assignment event, assignee
 });

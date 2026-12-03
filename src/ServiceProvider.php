@@ -76,6 +76,11 @@ class ServiceProvider extends AddonServiceProvider
             // and are logged from SyncWorkflowOnRevision instead.
             \TakepartMedia\Workflows\Listeners\LogDraftSave::class,
         ],
+        // Every change of the responsible people becomes an `assignees_changed`
+        // History row — `workflow_assignees` itself only keeps the current set.
+        \TakepartMedia\Workflows\Events\AssigneesChanged::class => [
+            \TakepartMedia\Workflows\Listeners\LogAssigneesChanged::class,
+        ],
         // A deleted entry takes its workflow rows with it — state, assignments,
         // history, comments, outstanding plain-language jobs. Nothing in the CP
         // could reach them afterwards, so they would only accumulate.

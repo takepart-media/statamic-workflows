@@ -13,6 +13,7 @@
                 isSave(event) ? 'ps-3 border-s-2 border-s-gray-200 dark:border-s-gray-700!' : '',
                 isComment(event) ? 'ps-3 border-s-2 border-s-blue-200 dark:border-s-blue-800!' : '',
                 isReminder(event) ? 'ps-3 border-s-2 border-s-amber-200 dark:border-s-amber-800!' : '',
+                isAssignment(event) ? 'ps-3 border-s-2 border-s-violet-200 dark:border-s-violet-800!' : '',
             ]"
         >
             <div class="text-xs text-gray-400">{{ formatDate(event.at) }}</div>
@@ -46,9 +47,24 @@
                         (<em>{{ event.from }}</em>)
                     </template>
                 </template>
+                <!-- The responsible people changed — not a state change. -->
+                <template v-else-if="isAssignment(event)">
+                    — {{ __('workflows::messages.history_event_assignees_changed') }}
+                </template>
                 <template v-else>
                     — {{ event.to }}
                 </template>
+            </div>
+
+            <div v-if="isAssignment(event)" class="mt-0.5 text-sm dark:text-gray-300">
+                <div v-if="event.assignees?.added?.length">
+                    <span class="text-green-700 dark:text-green-400!">{{ __('workflows::messages.history_assignees_added') }}</span>
+                    {{ event.assignees.added.map((u) => u.name).join(', ') }}
+                </div>
+                <div v-if="event.assignees?.removed?.length">
+                    <span class="text-red-700 dark:text-red-400!">{{ __('workflows::messages.history_assignees_removed') }}</span>
+                    {{ event.assignees.removed.map((u) => u.name).join(', ') }}
+                </div>
             </div>
 
             <!-- Comment body preview (or deleted placeholder). Click opens
@@ -181,11 +197,15 @@ function isReminder(event) {
     return event.type === 'reminder_sent';
 }
 
+function isAssignment(event) {
+    return event.type === 'assignees_changed';
+}
+
 // A comment event has no content diff to show — its "content" is the body
 // itself. Also true when the comment has been deleted since (no target to
-// open the drawer against).
+// open the drawer against). An assignment carries no entry snapshot either.
 function hasDiffButton(event) {
-    return !isComment(event) && !isReminder(event);
+    return !isComment(event) && !isReminder(event) && !isAssignment(event);
 }
 
 function commentClickable(event) {
