@@ -6,6 +6,18 @@ All notable changes to this addon. The format is based on
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-03
+
+### Added
+
+- **Assignment history.** Every change of a post's assignees is logged as an
+  `assignees_changed` event in `workflow_events` — who was added, who was
+  removed, the resulting set and who made the change (System for the SLA
+  scheduler). The History shows it as its own row with "Assigned" and
+  "Removed". This covers the assignee drawer, transitions, new posts,
+  localizations and the SLA take-over. Changes before this release are not
+  recorded.
+
 ## [1.5.0] - 2026-12-01
 
 ### Added
@@ -345,7 +357,8 @@ First release on Packagist.
   warns when a collection of a publishing workflow has no revisions; enable
   them with the new "Revisions" setting.
 
-[Unreleased]: https://github.com/takepart-media/statamic-workflows/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/takepart-media/statamic-workflows/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/takepart-media/statamic-workflows/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/takepart-media/statamic-workflows/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/takepart-media/statamic-workflows/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/takepart-media/statamic-workflows/compare/v1.2.0...v1.3.0
