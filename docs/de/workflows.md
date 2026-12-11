@@ -181,9 +181,8 @@ Alles unter dem Schlüssel `metadata` auf oberster Ebene.
 | `assigner_groups` | list | Config | Nutzergruppen, die ändern dürfen, wer für einen Eintrag zuständig ist. Überschreibt `assigner_groups` in der Config. Leer heißt: nur Super-Admins. |
 | `create_transition` | string | — | Die Transition, die der „Neuer Beitrag“-Dialog direkt nach dem Anlegen ausführt. Sie muss aus dem Start-Place herausführen, darf keine System-Transition sein und ist nur in Eintrags-Workflows erlaubt. |
 | `self_assignment` | map | — | Verhindert, dass ein Eintrag an die klickende Person zurückgeht. Siehe unten. |
-| `four_eyes` | map | — | Verhindert, dass ein Eintrag an die Person zurückgeht, die ihn zuletzt weitergegeben hat. Siehe unten. |
 
-`self_assignment` und `four_eyes` haben dieselbe Form: eine Zielgruppe, die die Auswahl stattdessen anbietet, wenn die Regel niemanden mehr übrig lässt.
+`self_assignment` nennt eine Zielgruppe, die die Auswahl stattdessen anbietet, wenn die Regel niemanden mehr übrig lässt. Das 4-Augen-Prinzip hat dieselbe Form, wird aber pro Transition gesetzt (`four_eyes` unter [Transition-Metadaten](#transition-metadaten)).
 
 ```yaml
 metadata:
@@ -191,12 +190,9 @@ metadata:
     by: group                  # group | role | user
     handles: [project_leads]
     hint: ''                   # optionaler Hinweis über der Auswahl; leer = Standardtext
-  four_eyes:
-    by: group
-    handles: [managing_editors]
 ```
 
-Wie die beiden Regeln wirken, steht unter [Berechtigungen](permissions.md#zuweisungs-sperren).
+Wie die Regeln wirken, steht unter [Berechtigungen](permissions.md#zuweisungs-sperren).
 
 ### Bearbeiten und Kommentare
 
@@ -328,6 +324,7 @@ Alles unter `transitions.<handle>.metadata`.
 | `required_group` | string oder list | — | Die klickende Person muss in einer dieser Nutzergruppen sein. |
 | `required_role` | string oder list | — | Die klickende Person muss eine dieser Rollen haben. |
 | `system` | bool | `false` | Erscheint nie als Button. Für Schritte, die das Addon selbst auslöst. |
+| `four_eyes` | map | — | 4-Augen-Prinzip: Die `user_assignment` dieser Transition gibt den Eintrag nie an die Person, die eine der `source`-Transitions zuletzt ausgeführt hat. `source` (Pflicht) listet diese Transitions; `by`, `handles` und optional `hint` sind die Ersatz-Zielgruppe wie bei `self_assignment`. Setzt eine `user_assignment`-Action voraus. |
 | `actions` | list | `[]` | Schritte rund um die Transition. Siehe unten. |
 
 `required_group` und `required_role` sind eine **Vereinigung**: Eine passende Gruppe oder Rolle genügt. Ohne beide darf jede zuständige Person den Schritt gehen. In jedem Fall muss die klickende Person dem Eintrag auch zugewiesen sein. Siehe [Berechtigungen](permissions.md#transitions-ausführen).
@@ -406,6 +403,8 @@ Projekteigene Actions aus `config/workflows.php` schreibst du als `type: <handle
 | `type: user_modal` | Wird abgelehnt. Nimm `user_assignment`. |
 | `type: site_modal` | Wird abgelehnt. Nimm `start_localization`. |
 | `plain_language_resubmit: true` an einer Transition, `pending_rewrite_spinner: true` an einem Place | Werden als Schalter weiter angenommen. Besser die Action-Form nutzen. |
+| `four_eyes` in den `metadata` des Workflows | Gilt weiter für jede Transition mit `user_assignment` und schließt aus, wer die letzte manuelle Transition ausgeführt hat, bis der Editor den Workflow speichert. Der Editor verschiebt den Block ohne `source` an diese Transitions; vor dem Speichern muss die Quelle gewählt werden. Auf Workflow-Ebene lehnt der Writer ihn ab. |
+| `four_eyes` an einer Transition ohne `source` | Schließt aus, wer die letzte manuelle Transition gleich welcher Art ausgeführt hat. Wird beim Speichern abgelehnt. |
 
 ## Vollständiges Beispiel
 
@@ -432,12 +431,6 @@ metadata:
 
   # „Neuer Beitrag“ führt sofort `submit` aus und fragt nach einer Prüferin.
   create_transition: submit
-
-  # Eine Prüferin kann den Eintrag nie direkt an die Person zurückgeben,
-  # die ihn eingereicht hat; bleibt sonst niemand, wird die Chefredaktion angeboten.
-  four_eyes:
-    by: group
-    handles: [managing_editors]
 
   history_fields: [title, content]
 
@@ -493,6 +486,12 @@ transitions:
       label: 'Zurückschicken'
       variant: danger
       required_group: reviewers
+      # Nie direkt zurück an die Person, die ihn eingereicht hat; bleibt
+      # sonst niemand, wird die Chefredaktion angeboten.
+      four_eyes:
+        source: [submit]
+        by: group
+        handles: [managing_editors]
       actions:
         # Zurück an alle Redakteure, ohne Dialog.
         - type: user_assignment

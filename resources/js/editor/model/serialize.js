@@ -171,16 +171,10 @@ export function serializeMetadata(source) {
             delete metadata[key];
         }
     }
-    // The four-eyes guard, same rules.
-    const fourEyes = metadata.four_eyes;
-    if (fourEyes?.by) {
-        metadata.four_eyes = { by: fourEyes.by, handles: [...(fourEyes.handles ?? [])] };
-        if (String(fourEyes.hint ?? '').trim()) {
-            metadata.four_eyes.hint = String(fourEyes.hint).trim();
-        }
-    } else {
-        delete metadata.four_eyes;
-    }
+    // The four-eyes guard lives on the transitions now (cleanTransitionActions());
+    // normalize() moved an old workflow-wide block there, and the writer refuses
+    // it here.
+    delete metadata.four_eyes;
     // Nur die Abweichung wandert in die YAML. `horizontal` ist der Standard des
     // Lesers (ProgressSteps::orientation()). Auch ein leerer Wert fällt heraus:
     // ein null oder '' würde der Writer mit „unbekannter Wert [NULL]" ablehnen.
@@ -379,9 +373,33 @@ export function cleanTransitionActions(transitions, ctx = {}) {
             delete meta.actions;
         }
 
+        // The four-eyes guard, same rules as self_assignment: no type = off = no
+        // key; switched on, it goes along even without handles (or without a
+        // user_assignment left) so the writer can say what is missing instead of
+        // the rule quietly staying off.
+        const fourEyes = serializeFourEyes(meta.four_eyes);
+        if (fourEyes) {
+            meta.four_eyes = fourEyes;
+        } else {
+            delete meta.four_eyes;
+        }
+
         out[handle] = { ...item, metadata: meta };
     }
 
+    return out;
+}
+
+function serializeFourEyes(block) {
+    if (!block?.by) return null;
+    const out = {
+        source: [...new Set((block.source ?? []).filter((h) => typeof h === 'string' && h !== ''))],
+        by: block.by,
+        handles: [...(block.handles ?? [])],
+    };
+    if (String(block.hint ?? '').trim()) {
+        out.hint = String(block.hint).trim();
+    }
     return out;
 }
 

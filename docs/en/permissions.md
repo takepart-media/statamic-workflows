@@ -76,21 +76,31 @@ A transition without a `user_assignment` action leaves the assignees as they are
 
 ### Assignment guards
 
-Two optional workflow settings restrict who a click may hand an entry **to**. They change the candidates of a `user_assignment`, not who may click.
+Two optional rules restrict who a click may hand an entry **to**: one workflow setting and one per transition. They change the candidates of a `user_assignment`, not who may click.
 
 | Setting | YAML | Rule |
 | --- | --- | --- |
 | **Prevent self-assignment** | `self_assignment` | The person who clicks is left out of a manual picker. In automatic mode they stay in a group they merely belong to, because someone else is in it too. |
-| **Four-eyes principle** | `four_eyes` | The person who passed the entry on last (the actor of its latest manual transition) is never a candidate, neither manually nor automatically. |
+| **Four-eyes principle** | `four_eyes` on a transition | On this transition, the person who last ran one of its source transitions (`source`) is never a candidate, neither manually nor automatically. Only the latest run counts: whoever ran a source before that is offered again. |
+
+The history records a transition under the handle it had when it ran, so after renaming a source, earlier runs no longer count.
 
 When a rule leaves nobody, the picker opens with the rule's fallback audience instead (minus the excluded people) and shows its hint. Both rules ignore unattended runs such as the SLA scheduler.
 
 ```yaml
-metadata:
-  four_eyes:
-    by: group
-    handles: [managing_editors]
-    hint: 'Pick a managing editor to sign off.'
+transitions:
+  approve:
+    metadata:
+      four_eyes:
+        source: [submit, resubmit]
+        by: group
+        handles: [managing_editors]
+        hint: 'Pick a managing editor to sign off.'
+      actions:
+        - type: user_assignment
+          mode: manual
+          criteria:
+            - { field: group, operator: is, value: editors }
 ```
 
 ## Assigning responsibles

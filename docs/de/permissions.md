@@ -76,21 +76,31 @@ Eine Transition ohne `user_assignment`-Action lässt die Zuständigen, wie sie s
 
 ### Zuweisungs-Sperren
 
-Zwei optionale Workflow-Einstellungen schränken ein, **an wen** ein Klick einen Eintrag übergeben darf. Sie ändern die Kandidaten einer `user_assignment`, nicht, wer klicken darf.
+Zwei optionale Regeln schränken ein, **an wen** ein Klick einen Eintrag übergeben darf: eine Workflow-Einstellung und eine pro Transition. Sie ändern die Kandidaten einer `user_assignment`, nicht, wer klicken darf.
 
 | Einstellung | YAML | Regel |
 | --- | --- | --- |
 | **Selbstzuweisung verhindern** | `self_assignment` | Die klickende Person fehlt in der manuellen Auswahl. Bei automatischer Zuweisung bleibt sie in einer Gruppe, der sie nur angehört, weil dort auch andere sind. |
-| **4-Augen-Prinzip** | `four_eyes` | Die Person, die den Eintrag zuletzt weitergegeben hat (wer seine letzte manuelle Transition ausgeführt hat), ist nie Kandidat, weder manuell noch automatisch. |
+| **4-Augen-Prinzip** | `four_eyes` an einer Transition | Bei dieser Transition ist die Person, die eine ihrer Quell-Transitions (`source`) zuletzt ausgeführt hat, nie Kandidat, weder manuell noch automatisch. Es zählt nur die letzte Ausführung: Wer eine Quelle davor ausgeführt hat, wird wieder angeboten. |
+
+Der Verlauf speichert eine Transition unter dem Handle, den sie bei der Ausführung hatte. Nach dem Umbenennen einer Quelle zählen frühere Ausführungen daher nicht mehr.
 
 Lässt eine Regel niemanden übrig, öffnet sich die Auswahl stattdessen mit der Ersatz-Zielgruppe dieser Regel (ohne die ausgeschlossenen Personen) und zeigt deren Hinweis. Unbeaufsichtigte Läufe wie der SLA-Scheduler sind von beiden Regeln nicht betroffen.
 
 ```yaml
-metadata:
-  four_eyes:
-    by: group
-    handles: [managing_editors]
-    hint: 'Wähle jemanden aus der Chefredaktion für die Freigabe.'
+transitions:
+  approve:
+    metadata:
+      four_eyes:
+        source: [submit, resubmit]
+        by: group
+        handles: [managing_editors]
+        hint: 'Wähle jemanden aus der Chefredaktion für die Freigabe.'
+      actions:
+        - type: user_assignment
+          mode: manual
+          criteria:
+            - { field: group, operator: is, value: editors }
 ```
 
 ## Zuständige zuweisen

@@ -163,6 +163,8 @@ Badges explain special transitions: **Start** (first step of the workflow, or th
 | **Group** + handles | `metadata.required_group` |
 | **Role** + handles | `metadata.required_role` |
 
+**Four-eyes principle** (checkbox, **Source**, audience and optional hint) writes `metadata.four_eyes`: this step never hands the entry to the person who last ran one of the transitions picked under **Source** (`source`, required). It can only be switched on while the transition has a user assignment action. Workflows that still carry the old workflow-wide setting get it moved onto every transition with a user assignment when the editor opens them, without a source: pick one on each before saving.
+
 The editor stores exactly one of the two keys. Switching the type clears the selection. A hand-written YAML may declare both (a union); the editor then shows the role, and only the role survives the next save. Keep such a transition in YAML if you need the union.
 
 ### Actions
@@ -204,7 +206,6 @@ Click **Workflow settings** in the toolbar (or press Ctrl/⌘ + ,). The settings
 | **Default assignee group** | `metadata.default_assignee_group` |
 | **Assign creator automatically** | `metadata.assign_creator` |
 | **Prevent self-assignment** | `metadata.self_assignment` (checkbox, audience and optional hint) |
-| **Four-eyes principle** | `metadata.four_eyes` (checkbox, audience and optional hint) |
 | **Only assignees may edit** | `metadata.assignees_only_edit` |
 | **Exempt** | `metadata.edit_exempt`. Shown while "Only assignees may edit" is on. |
 | **May mark comments as done** | `metadata.comment_resolvers` |

@@ -8,7 +8,7 @@ use TakepartMedia\Workflows\Subjects\EloquentSubject;
 /**
  * Who a click may NOT hand a subject to, and where the picker turns instead —
  * SelfAssignmentGuard (the clicker) and FourEyesGuard (whoever passed it on
- * last) combined into one answer.
+ * last, where the transition asks for it) combined into one answer.
  *
  * One class for the question because four callers ask it — the action payload
  * (needs_pick, pickable_assignees, pick_hint), applyTransition(), and the "New
@@ -37,16 +37,18 @@ final class AssignmentGuard
      * Candidate ids minus everyone the workflow forbids for this click.
      *
      * @param  array<string, mixed>  $raw
+     * @param  array<string, mixed>  $transition  the transition being fired —
+     *                                            the four-eyes rule is its own
      * @param  array<int, string>  $ids
      * @return array<int, string>
      */
-    public static function filter(array $raw, array $ids, EntryContract|EloquentSubject|null $entry, ?string $workflow, ?string $actorId, ?string $mode): array
+    public static function filter(array $raw, array $transition, array $ids, EntryContract|EloquentSubject|null $entry, ?string $workflow, ?string $actorId, ?string $mode): array
     {
         if ($actorId === null || $actorId === '') {
             return $ids;
         }
 
-        $previous = FourEyesGuard::previousActorId($raw, $entry, $workflow);
+        $previous = FourEyesGuard::previousActorId($raw, $transition, $entry, $workflow);
         $self = SelfAssignmentGuard::settings($raw) !== null;
 
         $ids = array_values(array_filter($ids, fn (string $id) => $id !== $previous));
@@ -83,11 +85,11 @@ final class AssignmentGuard
 
         $ids = app(AssignmentCandidates::class)->ids($assignment, $entry);
 
-        if ($ids === [] || self::filter($raw, $ids, $entry, $workflow, $actorId, $assignment['mode']) !== []) {
+        if ($ids === [] || self::filter($raw, $transition, $ids, $entry, $workflow, $actorId, $assignment['mode']) !== []) {
             return null;
         }
 
-        $previous = FourEyesGuard::previousActorId($raw, $entry, $workflow);
+        $previous = FourEyesGuard::previousActorId($raw, $transition, $entry, $workflow);
 
         return $previous !== null && in_array($previous, $ids, true) ? self::FOUR_EYES : self::SELF;
     }
@@ -113,7 +115,7 @@ final class AssignmentGuard
     public static function fallbackIds(array $raw, array $transition, EntryContract|EloquentSubject|null $entry, ?string $workflow, ?string $actorId): array
     {
         $settings = match (self::reason($raw, $transition, $entry, $workflow, $actorId)) {
-            self::FOUR_EYES => FourEyesGuard::settings($raw),
+            self::FOUR_EYES => FourEyesGuard::settings($raw, $transition),
             self::SELF => SelfAssignmentGuard::settings($raw),
             default => null,
         };
@@ -122,7 +124,7 @@ final class AssignmentGuard
             return [];
         }
 
-        return self::filter($raw, SlaSettings::assigneeIds($settings), $entry, $workflow, $actorId, TransitionActions::MODE_MANUAL);
+        return self::filter($raw, $transition, SlaSettings::assigneeIds($settings), $entry, $workflow, $actorId, TransitionActions::MODE_MANUAL);
     }
 
     /**
@@ -134,7 +136,7 @@ final class AssignmentGuard
     public static function hint(array $raw, array $transition, EntryContract|EloquentSubject|null $entry, ?string $workflow, ?string $actorId): ?string
     {
         return match (self::reason($raw, $transition, $entry, $workflow, $actorId)) {
-            self::FOUR_EYES => FourEyesGuard::hint($raw),
+            self::FOUR_EYES => FourEyesGuard::hint($raw, $transition),
             self::SELF => SelfAssignmentGuard::hint($raw),
             default => null,
         };

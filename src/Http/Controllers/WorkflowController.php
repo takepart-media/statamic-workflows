@@ -3922,6 +3922,7 @@ class WorkflowController extends CpController
 
         $ids = AssignmentGuard::filter(
             $raw,
+            $transition,
             app(AssignmentCandidates::class)->ids(TransitionActions::userAssignment($transition), $entry),
             $entry,
             $workflow,
@@ -4051,7 +4052,7 @@ class WorkflowController extends CpController
             // never put to it.
             // Minus the person who passed the post on, under the four-eyes rule.
             $explicit = AssignmentGuard::filter(
-                $raw, app(AssignmentCandidates::class)->ids($assignment, $entry), $entry, $workflow, $actorId, $assignment['mode'],
+                $raw, $transition, app(AssignmentCandidates::class)->ids($assignment, $entry), $entry, $workflow, $actorId, $assignment['mode'],
             );
 
             // Unreachable in practice — mechanicalBlocker() already refuses the
@@ -4073,7 +4074,7 @@ class WorkflowController extends CpController
             // that match nobody mean nobody qualifies, which is the same answer
             // the picker gives by showing an empty list.
             $eligible = AssignmentGuard::filter(
-                $raw, app(AssignmentCandidates::class)->ids($assignment, $entry), $entry, $workflow, $actorId, $assignment['mode'],
+                $raw, $transition, app(AssignmentCandidates::class)->ids($assignment, $entry), $entry, $workflow, $actorId, $assignment['mode'],
             );
 
             foreach ($explicit as $userId) {
@@ -5422,7 +5423,7 @@ class WorkflowController extends CpController
                 $eligible = $guarded
                     ? AssignmentGuard::fallbackIds($raw, $ctaTransition, $stub, null, $creatorId)
                     : AssignmentGuard::filter(
-                        $raw, app(AssignmentCandidates::class)->ids($assignment, $stub), $stub, null, $creatorId, $assignment['mode'],
+                        $raw, $ctaTransition, app(AssignmentCandidates::class)->ids($assignment, $stub), $stub, null, $creatorId, $assignment['mode'],
                     );
 
                 foreach ($explicitAssignees as $pickedId) {

@@ -363,17 +363,40 @@ describe('metadata cleanup', () => {
         expect(serialize(model).metadata.comment_deleters).toEqual([{ by: 'role', handles: ['chief'] }]);
     });
 
-    it('writes the four-eyes guard only when switched on, the hint only when given', () => {
-        expect(serialize(normalize({ metadata: {} })).metadata).not.toHaveProperty('four_eyes');
+    it('writes the four-eyes guard per transition, only when switched on, the hint only when given', () => {
+        const assign = { type: 'user_assignment', mode: 'manual', criteria: [] };
+        const def = { transitions: { approve: { from: ['review'], to: 'done', metadata: { actions: [assign] } } } };
+        expect(serialize(normalize(def)).transitions.approve.metadata).not.toHaveProperty('four_eyes');
 
-        const model = normalize({ metadata: { four_eyes: { by: 'group', handles: ['leads'], hint: '  ' } } });
-        expect(serialize(model).metadata.four_eyes).toEqual({ by: 'group', handles: ['leads'] });
+        const model = normalize({ transitions: { approve: { ...def.transitions.approve, metadata: {
+            actions: [assign], four_eyes: { source: ['submit'], by: 'group', handles: ['leads'], hint: '  ' },
+        } } } });
+        expect(serialize(model).transitions.approve.metadata.four_eyes).toEqual({ source: ['submit'], by: 'group', handles: ['leads'] });
 
-        model.metadata.four_eyes.hint = ' Ask a lead. ';
-        expect(serialize(model).metadata.four_eyes).toEqual({ by: 'group', handles: ['leads'], hint: 'Ask a lead.' });
+        model.transitions.approve.metadata.four_eyes.hint = ' Ask a lead. ';
+        expect(serialize(model).transitions.approve.metadata.four_eyes).toEqual({ source: ['submit'], by: 'group', handles: ['leads'], hint: 'Ask a lead.' });
 
-        model.metadata.four_eyes.by = null;
-        expect(serialize(model).metadata).not.toHaveProperty('four_eyes');
+        model.transitions.approve.metadata.four_eyes.by = null;
+        expect(serialize(model).transitions.approve.metadata).not.toHaveProperty('four_eyes');
+    });
+
+    it('moves an old workflow-wide four-eyes block onto the transitions that assign', () => {
+        const assign = { type: 'user_assignment', mode: 'manual', criteria: [] };
+        const model = normalize({
+            metadata: { four_eyes: { by: 'group', handles: ['leads'] } },
+            transitions: {
+                submit: { from: ['draft'], to: 'review', metadata: { actions: [assign] } },
+                approve: { from: ['review'], to: 'done', metadata: { actions: [assign], four_eyes: { by: 'role', handles: ['chief'] } } },
+                archive: { from: ['done'], to: 'archived', metadata: {} },
+            },
+        });
+        const out = serialize(model);
+
+        expect(out.metadata).not.toHaveProperty('four_eyes');
+        // Migrated without sources — the writer asks for them on save.
+        expect(out.transitions.submit.metadata.four_eyes).toEqual({ source: [], by: 'group', handles: ['leads'] });
+        expect(out.transitions.approve.metadata.four_eyes).toEqual({ source: [], by: 'role', handles: ['chief'] });
+        expect(out.transitions.archive.metadata).not.toHaveProperty('four_eyes');
     });
 
     it('keeps plain-language skip fields trimmed and unique, and drops an empty list', () => {

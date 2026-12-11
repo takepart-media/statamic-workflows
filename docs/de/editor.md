@@ -163,6 +163,8 @@ Badges kennzeichnen besondere Transitions: **Start** (erster Schritt des Workflo
 | **Gruppe** + Handles | `metadata.required_group` |
 | **Rolle** + Handles | `metadata.required_role` |
 
+**4-Augen-Prinzip** (Schalter, **Quelle**, Zielgruppe und optionaler Hinweis) schreibt `metadata.four_eyes`: Dieser Schritt gibt den Eintrag nie an die Person, die eine der unter **Quelle** gewählten Transitions zuletzt ausgeführt hat (`source`, Pflicht). Einschalten lässt es sich nur, solange die Transition eine Benutzerzuweisung als Action hat. Workflows mit der alten workflow-weiten Einstellung bekommen sie beim Öffnen im Editor ohne Quelle an jede Transition mit Benutzerzuweisung übertragen; vor dem Speichern dort jeweils die Quelle wählen.
+
 Der Editor speichert genau einen der beiden Schlüssel. Ein Wechsel des Typs leert die Auswahl. Eine handgeschriebene YAML darf beide nennen (eine Vereinigung); der Editor zeigt dann die Rolle, und nur sie bleibt beim nächsten Speichern übrig. Brauchst du die Vereinigung, pflege diese Transition in der YAML.
 
 ### Aktionen
@@ -204,7 +206,6 @@ Klicke in der Werkzeugleiste auf **Workflow-Einstellungen** (oder drücke Strg/�
 | **Standard-Zuweisungsgruppe** | `metadata.default_assignee_group` |
 | **Ersteller automatisch zuweisen** | `metadata.assign_creator` |
 | **Selbstzuweisung verhindern** | `metadata.self_assignment` (Schalter, Zielgruppe und optionaler Hinweis) |
-| **4-Augen-Prinzip** | `metadata.four_eyes` (Schalter, Zielgruppe und optionaler Hinweis) |
 | **Nur Zuständige dürfen bearbeiten** | `metadata.assignees_only_edit` |
 | **Ausgenommen** | `metadata.edit_exempt`. Sichtbar, solange „Nur Zuständige dürfen bearbeiten“ an ist. |
 | **Kommentare als erledigt markieren dürfen** | `metadata.comment_resolvers` |

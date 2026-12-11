@@ -208,6 +208,24 @@ export function validate(model, ctx = {}) {
         if (resubmits > 1) {
             error('transition_multiple_resubmits', listPath, id, 'writer_transition_multiple_mails', { handle, action: 'plain_language_resubmit' });
         }
+
+        // The four-eyes rule (FourEyesGuard), in the writer's order: an audience,
+        // something to guard, and source steps that exist.
+        const fourEyes = tmeta.four_eyes;
+        if (fourEyes?.by) {
+            if (!(fourEyes.handles ?? []).filter((h) => h !== '').length) {
+                error('four_eyes_invalid', transitionPath(id, 'four_eyes'), id, 'writer_four_eyes_invalid', { handle });
+            } else if (!assignments) {
+                error('four_eyes_needs_assignment', transitionPath(id, 'four_eyes'), id, 'writer_four_eyes_needs_assignment', { handle });
+            } else if (!(fourEyes.source ?? []).length) {
+                error('four_eyes_source_required', transitionPath(id, 'four_eyes.source'), id, 'writer_four_eyes_source_required', { handle });
+            } else {
+                const unknown = fourEyes.source.find((source) => !findTransition(model, source));
+                if (unknown !== undefined) {
+                    error('four_eyes_source_unknown', transitionPath(id, 'four_eyes.source'), id, 'writer_four_eyes_source_unknown', { handle, source: unknown });
+                }
+            }
+        }
     }
 
     // --- localization: exactly one start, out of the start place ---

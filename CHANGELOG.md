@@ -20,6 +20,19 @@ All notable changes to this addon. The format is based on
   of a group. The editor offers a searchable user list. Unknown or empty user
   IDs are refused by the writer and flagged live in the editor.
 
+### Changed
+
+- **Four-eyes principle per transition.** `four_eyes` moved from the
+  workflow settings to the transitions (`transitions.<handle>.metadata.four_eyes`,
+  in the editor under the transition's Permission tab). Each block names its
+  source steps (`source`, required): whoever last ran one of them is never
+  offered by this transition's `user_assignment`. It requires a
+  `user_assignment` action. An existing workflow-wide block still applies to
+  every transition with a `user_assignment` (excluding whoever ran the latest
+  manual transition); the editor moves it onto those transitions without a
+  source, which has to be picked before saving. The writer no longer accepts
+  it at workflow level.
+
 ## [1.5.1] - 2026-12-03
 
 ### Added

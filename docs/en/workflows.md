@@ -181,9 +181,8 @@ Everything under the top-level `metadata` key.
 | `assigner_groups` | list | config | User groups that may change who is responsible for an entry. Overrides `assigner_groups` in the config. Empty means super admins only. |
 | `create_transition` | string | — | The transition the "New post" dialog runs right after creating the entry. It must leave the initial place, must not be a system transition, and is only allowed in entry workflows. |
 | `self_assignment` | map | — | Prevents handing an entry back to the person who clicks. See below. |
-| `four_eyes` | map | — | Prevents handing an entry back to the person who passed it on last. See below. |
 
-`self_assignment` and `four_eyes` share one shape: an audience the picker offers instead when the rule leaves nobody to hand the entry to.
+`self_assignment` names an audience the picker offers instead when the rule leaves nobody to hand the entry to. The four-eyes principle has the same shape but is set per transition (`four_eyes` under [Transition metadata](#transition-metadata)).
 
 ```yaml
 metadata:
@@ -191,12 +190,9 @@ metadata:
     by: group                  # group | role | user
     handles: [project_leads]
     hint: ''                   # optional note above the picker; empty = default text
-  four_eyes:
-    by: group
-    handles: [managing_editors]
 ```
 
-See [Permissions](permissions.md#assignment-guards) for how the two rules behave.
+See [Permissions](permissions.md#assignment-guards) for how the rules behave.
 
 ### Editing and comments
 
@@ -328,6 +324,7 @@ Everything under `transitions.<handle>.metadata`.
 | `required_group` | string or list | — | The clicker must be in one of these user groups. |
 | `required_role` | string or list | — | The clicker must hold one of these roles. |
 | `system` | bool | `false` | Never shown as a button. Used for steps the addon drives itself. |
+| `four_eyes` | map | — | Four-eyes principle: this transition's `user_assignment` never hands the entry to the person who last ran one of the `source` transitions. `source` (required) lists those transitions; `by`, `handles` and optional `hint` are the fallback audience, as for `self_assignment`. Requires a `user_assignment` action. |
 | `actions` | list | `[]` | Steps around the transition. See below. |
 
 `required_group` and `required_role` are a **union**: one matching group or role is enough. Without either, every assignee may take the step. Either way the clicker must also be assigned to the entry. See [Permissions](permissions.md#running-transitions).
@@ -406,6 +403,8 @@ Project actions declared in `config/workflows.php` are written as `type: <handle
 | `type: user_modal` | Refused. Use `user_assignment`. |
 | `type: site_modal` | Refused. Use `start_localization`. |
 | `plain_language_resubmit: true` on a transition, `pending_rewrite_spinner: true` on a place | Still accepted as flags. Prefer the action form. |
+| `four_eyes` under the workflow's `metadata` | Still applied to every transition with a `user_assignment`, excluding whoever ran the latest manual transition, until the editor saves the workflow. The editor moves it onto those transitions without a `source`, which has to be picked before saving. The writer refuses it at workflow level. |
+| `four_eyes` on a transition without `source` | Excludes whoever ran the latest manual transition of any kind. Refused on save. |
 
 ## Complete example
 
@@ -432,12 +431,6 @@ metadata:
 
   # "New post" runs `submit` right away and asks for a reviewer.
   create_transition: submit
-
-  # A reviewer can never send the entry straight back to the person
-  # who submitted it; if nobody else is left, offer managing editors.
-  four_eyes:
-    by: group
-    handles: [managing_editors]
 
   history_fields: [title, content]
 
@@ -493,6 +486,12 @@ transitions:
       label: 'Send back'
       variant: danger
       required_group: reviewers
+      # Never straight back to the person who submitted it; if nobody
+      # else is left, offer managing editors.
+      four_eyes:
+        source: [submit]
+        by: group
+        handles: [managing_editors]
       actions:
         # Back to all editors, without a dialog.
         - type: user_assignment

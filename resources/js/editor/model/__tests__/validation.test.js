@@ -59,6 +59,21 @@ describe('rules.js', () => {
         expect(codes(validate(fromDefinition(loadExample(name)), ctx), 'error')).toEqual([]);
     });
 
+    it('asks the four-eyes rule for known source steps', () => {
+        const assign = [{ type: 'user_assignment', mode: 'manual', criteria: [] }];
+        const withFourEyes = (fourEyes) => model({ transitions: {
+            publish: { from: 'review', to: 'published', metadata: { label: 'Publish', actions: assign, four_eyes: fourEyes } },
+        } });
+
+        const missing = find(validate(withFourEyes({ by: 'group', handles: ['leads'] }), ctx), 'four_eyes_source_required');
+        expect(missing).toMatchObject({ level: 'error', path: 'transition:t:publish.four_eyes.source', nodeId: 't:publish' });
+
+        const unknown = find(validate(withFourEyes({ by: 'group', handles: ['leads'], source: ['gone'] }), ctx), 'four_eyes_source_unknown');
+        expect(unknown.message).toBe('writer_four_eyes_source_unknown {"handle":"publish","source":"gone"}');
+
+        expect(codes(validate(withFourEyes({ by: 'group', handles: ['leads'], source: ['submit'] }), ctx), 'error')).toEqual([]);
+    });
+
     it('names its message from the writer\'s lang key with the payload keys', () => {
         const m = model({ places: { draft: { metadata: { branch: true } } } });
         const problem = find(validate(m, ctx), 'place_branch_initial');

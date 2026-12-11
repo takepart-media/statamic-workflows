@@ -12,16 +12,16 @@ use TakepartMedia\Workflows\Workflow\WorkflowEventStore;
 use TakepartMedia\Workflows\Workflow\WorkflowStateStore;
 
 /*
- * metadata.four_eyes: A passes the post on, B fires the next transition — the
- * post must not go back to A. With nobody else left, the picker offers the
- * fallback audience.
+ * transitions.<handle>.metadata.four_eyes: A passes the post on, B fires a
+ * transition carrying it — the post must not go back to A. With nobody else
+ * left, the picker offers the fallback audience.
  */
 
 function fourEyesWorkflow(array $base, string $mode = 'manual', array $extra = []): array
 {
     return array_replace_recursive($base, [
-        'metadata' => ['four_eyes' => ['by' => 'group', 'handles' => ['leads']]] + $extra,
-        'transitions' => ['approve' => ['metadata' => ['actions' => [[
+        'metadata' => $extra,
+        'transitions' => ['approve' => ['metadata' => ['four_eyes' => ['source' => ['submit'], 'by' => 'group', 'handles' => ['leads']], 'actions' => [[
             'type' => 'user_assignment',
             'mode' => $mode,
             'criteria' => [['field' => 'group', 'operator' => 'is', 'value' => 'authors']],
@@ -63,25 +63,28 @@ beforeEach(function () {
     $this->url = cp_route('workflows.api.apply', ['id' => $this->entry->id(), 'name' => 'approve']).'?workflow=simple';
 });
 
-// A submitted the post: it now sits in review.
-function passedOnBy(string $userId, $entry): void
+// A submitted the post (or ran another step): it now sits in review.
+function passedOnBy(string $userId, $entry, string $transition = 'submit'): void
 {
     app(WorkflowStateStore::class)->set($entry->id(), 'simple', 'review');
     app(WorkflowEventStore::class)->log($entry->id(), 'simple', 'transition', [
-        'transition' => 'submit', 'from' => 'draft', 'to' => 'review', 'user_id' => $userId,
+        'transition' => $transition, 'from' => 'draft', 'to' => 'review', 'user_id' => $userId,
     ]);
 }
 
 it('names the person who passed the post on last, skipping system moves', function () {
     $raw = fourEyesWorkflow($this->minimalWorkflow());
+    $approve = $raw['transitions']['approve'];
 
-    expect(FourEyesGuard::previousActorId($raw, $this->entry, 'simple'))->toBeNull();
+    expect(FourEyesGuard::previousActorId($raw, $approve, $this->entry, 'simple'))->toBeNull();
 
     passedOnBy('passer', $this->entry);
     app(WorkflowEventStore::class)->log($this->entry->id(), 'simple', 'transition', ['user_id' => null]);
 
-    expect(FourEyesGuard::previousActorId($raw, $this->entry, 'simple'))->toBe('passer')
-        ->and(FourEyesGuard::previousActorId($this->minimalWorkflow(), $this->entry, 'simple'))->toBeNull();
+    $off = $this->minimalWorkflow();
+
+    expect(FourEyesGuard::previousActorId($raw, $approve, $this->entry, 'simple'))->toBe('passer')
+        ->and(FourEyesGuard::previousActorId($off, $off['transitions']['approve'], $this->entry, 'simple'))->toBeNull();
 });
 
 it('leaves the person who passed it on out of a manual pick', function () {
@@ -141,7 +144,7 @@ it('keeps both the clicker and the person who passed it on out together with sel
 
     $raw = app(DefinitionLoader::class)->raw('simple');
 
-    expect(AssignmentGuard::filter($raw, ['passer', 'actor', 'other'], $this->entry, 'simple', 'actor', 'manual'))->toBe(['other']);
+    expect(AssignmentGuard::filter($raw, $raw['transitions']['approve'], ['passer', 'actor', 'other'], $this->entry, 'simple', 'actor', 'manual'))->toBe(['other']);
 
     $this->actingAs($this->actor)->postJson($this->url, ['assignees' => ['actor']])->assertStatus(422);
     $this->actingAs($this->actor)->postJson($this->url, ['assignees' => ['passer']])->assertStatus(422);
@@ -151,22 +154,118 @@ it('keeps both the clicker and the person who passed it on out together with sel
 it('changes nothing without the setting or before anyone passed the post on', function () {
     $off = $this->minimalWorkflow();
     passedOnBy('passer', $this->entry);
-    expect(AssignmentGuard::filter($off, ['passer'], $this->entry, 'simple', 'actor', 'manual'))->toBe(['passer']);
+    expect(AssignmentGuard::filter($off, $off['transitions']['approve'], ['passer'], $this->entry, 'simple', 'actor', 'manual'))->toBe(['passer']);
 
     $on = fourEyesWorkflow($this->minimalWorkflow());
     $fresh = $this->makeEntry('pages', ['title' => 'Fresh']);
-    expect(AssignmentGuard::filter($on, ['passer'], $fresh, 'simple', 'actor', 'manual'))->toBe(['passer']);
+    expect(AssignmentGuard::filter($on, $on['transitions']['approve'], ['passer'], $fresh, 'simple', 'actor', 'manual'))->toBe(['passer']);
+});
+
+it('leaves out whoever ran a source step last, not whoever moved the post since', function () {
+    $raw = fourEyesWorkflow($this->minimalWorkflow());
+    $approve = $raw['transitions']['approve'];
+
+    passedOnBy('passer', $this->entry);
+    passedOnBy('other', $this->entry, 'rework');
+
+    expect(FourEyesGuard::previousActorId($raw, $approve, $this->entry, 'simple'))->toBe('passer')
+        ->and(AssignmentGuard::filter($raw, $approve, ['passer', 'other'], $this->entry, 'simple', 'actor', 'manual'))->toBe(['other']);
+
+    // A later run of the source by someone else moves the exclusion to them.
+    passedOnBy('other', $this->entry);
+
+    expect(AssignmentGuard::filter($raw, $approve, ['passer', 'other'], $this->entry, 'simple', 'actor', 'manual'))->toBe(['passer']);
+});
+
+it('takes the newest run among several sources', function () {
+    $raw = fourEyesWorkflow($this->minimalWorkflow());
+    $raw['transitions']['approve']['metadata']['four_eyes']['source'] = ['submit', 'resubmit'];
+    $approve = $raw['transitions']['approve'];
+
+    passedOnBy('passer', $this->entry);
+    passedOnBy('other', $this->entry, 'resubmit');
+    passedOnBy('lead', $this->entry, 'rework');
+
+    expect(FourEyesGuard::previousActorId($raw, $approve, $this->entry, 'simple'))->toBe('other');
+});
+
+it('leaves nobody out before a source step ran', function () {
+    $raw = fourEyesWorkflow($this->minimalWorkflow());
+    passedOnBy('passer', $this->entry, 'rework');
+
+    expect(FourEyesGuard::previousActorId($raw, $raw['transitions']['approve'], $this->entry, 'simple'))->toBeNull();
+});
+
+it('guards only the transitions that carry the block', function () {
+    $raw = fourEyesWorkflow($this->minimalWorkflow());
+    $raw['transitions']['reject'] = [
+        'from' => ['review'], 'to' => 'draft',
+        'metadata' => ['actions' => $raw['transitions']['approve']['metadata']['actions']],
+    ];
+    passedOnBy('passer', $this->entry);
+
+    expect(AssignmentGuard::filter($raw, $raw['transitions']['approve'], ['passer'], $this->entry, 'simple', 'actor', 'manual'))->toBe([])
+        ->and(AssignmentGuard::filter($raw, $raw['transitions']['reject'], ['passer'], $this->entry, 'simple', 'actor', 'manual'))->toBe(['passer']);
+});
+
+it('still honours an old workflow-wide block on transitions that assign', function () {
+    $raw = fourEyesWorkflow($this->minimalWorkflow());
+    unset($raw['transitions']['approve']['metadata']['four_eyes']);
+    $raw['metadata']['four_eyes'] = ['by' => 'group', 'handles' => ['leads']];
+    passedOnBy('passer', $this->entry);
+
+    $approve = $raw['transitions']['approve'];
+    $plain = ['from' => ['review'], 'to' => 'draft', 'metadata' => []];
+
+    expect(FourEyesGuard::settings($raw, $approve))->not->toBeNull()
+        ->and(FourEyesGuard::settings($raw, $plain))->toBeNull()
+        ->and(AssignmentGuard::filter($raw, $approve, ['passer', 'other'], $this->entry, 'simple', 'actor', 'manual'))->toBe(['other']);
+});
+
+it('refuses the block on a transition without a user assignment, and workflow-wide', function () {
+    $this->writeWorkflow('simple', $this->minimalWorkflow());
+    $writer = app(WorkflowDefinitionWriter::class);
+
+    $raw = app(DefinitionLoader::class)->raw('simple');
+    $raw['transitions']['approve']['metadata']['four_eyes'] = ['source' => ['submit'], 'by' => 'group', 'handles' => ['leads']];
+    $raw['transitions']['approve']['metadata']['actions'] = [];
+
+    expect(fn () => $writer->save('simple', $raw))->toThrow(
+        DefinitionValidationException::class,
+        __('workflows::messages.writer_four_eyes_needs_assignment', ['handle' => 'approve']),
+    );
+
+    $raw = app(DefinitionLoader::class)->raw('simple');
+    $raw['metadata']['four_eyes'] = ['by' => 'group', 'handles' => ['leads']];
+
+    expect(fn () => $writer->save('simple', $raw))->toThrow(
+        DefinitionValidationException::class,
+        __('workflows::messages.writer_four_eyes_moved'),
+    );
+});
+
+it('saves a usable block on a transition', function () {
+    $this->writeWorkflow('simple', $this->minimalWorkflow());
+    $raw = fourEyesWorkflow(app(DefinitionLoader::class)->raw('simple'));
+
+    app(WorkflowDefinitionWriter::class)->save('simple', $raw);
+
+    expect(app(DefinitionLoader::class)->raw('simple')['transitions']['approve']['metadata']['four_eyes'])
+        ->toBe(['source' => ['submit'], 'by' => 'group', 'handles' => ['leads']]);
 });
 
 it('refuses an unusable block in the writer', function (array $block) {
-    $this->writeWorkflow('simple', $this->minimalWorkflow());
+    $this->writeWorkflow('simple', fourEyesWorkflow($this->minimalWorkflow()));
     $raw = app(DefinitionLoader::class)->raw('simple');
-    $raw['metadata']['four_eyes'] = $block;
+    $raw['transitions']['approve']['metadata']['four_eyes'] = $block;
 
     expect(fn () => app(WorkflowDefinitionWriter::class)->save('simple', $raw))
         ->toThrow(DefinitionValidationException::class);
 })->with([
     'no handles' => [['by' => 'group', 'handles' => []]],
     'unknown type' => [['by' => 'team', 'handles' => ['leads']]],
-    'hint not text' => [['by' => 'group', 'handles' => ['leads'], 'hint' => ['x']]],
+    'hint not text' => [['source' => ['submit'], 'by' => 'group', 'handles' => ['leads'], 'hint' => ['x']]],
+    'no source' => [['by' => 'group', 'handles' => ['leads']]],
+    'empty source' => [['source' => [], 'by' => 'group', 'handles' => ['leads']]],
+    'unknown source' => [['source' => ['gone'], 'by' => 'group', 'handles' => ['leads']]],
 ]);

@@ -151,6 +151,61 @@
                         @update:handles="(v) => update({ metadata: { required_handles: v } })"
                     />
                 </ProblemField>
+
+                <!-- FourEyesGuard: whoever passed the post on last is never a
+                     candidate of this transition's user_assignment; if nobody else
+                     is left, the picker opens with this audience. Off = no block in
+                     the YAML. Without a user_assignment there is nothing to guard,
+                     so it can only be switched off then. -->
+                <ProblemField
+                    :label="__('workflows::messages.four_eyes')"
+                    :instructions="__('workflows::messages.four_eyes_instructions')"
+                    :path="`transition:${transition.id}.four_eyes`"
+                    :error="fourEyesError"
+                >
+                    <div class="space-y-3">
+                        <Checkbox
+                            solo
+                            :model-value="!!fourEyes.by"
+                            :disabled="!fourEyes.by && !hasAssignment"
+                            @update:model-value="toggleFourEyes"
+                        />
+                        <p v-if="!hasAssignment" class="text-xs text-gray-500 dark:text-gray-400">{{ __('workflows::messages.four_eyes_needs_assignment') }}</p>
+                        <template v-if="fourEyes.by">
+                            <ProblemField
+                                :label="__('workflows::messages.four_eyes_source')"
+                                :instructions="__('workflows::messages.four_eyes_source_instructions')"
+                                :path="`transition:${transition.id}.four_eyes.source`"
+                            >
+                                <Select
+                                    adaptive-width
+                                    multiple
+                                    close-on-select
+                                    :model-value="fourEyes.source ?? []"
+                                    :options="transitionOptions"
+                                    :placeholder="__('workflows::messages.four_eyes_source_none')"
+                                    @update:model-value="(v) => setFourEyes({ source: [].concat(v ?? []) })"
+                                />
+                            </ProblemField>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('workflows::messages.four_eyes_fallback_instructions') }}</p>
+                            <AudiencePicker
+                                :by="fourEyes.by"
+                                :handles="fourEyes.handles"
+                                :by-options="audienceOptions"
+                                :placeholder="__('workflows::messages.four_eyes_handles_none')"
+                                @update:by="(v) => setFourEyes({ by: v, handles: [] })"
+                                @update:handles="(v) => setFourEyes({ handles: v })"
+                            />
+                            <Textarea
+                                :model-value="fourEyes.hint"
+                                :placeholder="__('workflows::messages.four_eyes_hint_default')"
+                                :rows="2"
+                                @update:model-value="(v) => setFourEyes({ hint: v ?? '' })"
+                            />
+                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('workflows::messages.four_eyes_hint_instructions') }}</p>
+                        </template>
+                    </div>
+                </ProblemField>
             </div>
         </TabContent>
 
@@ -164,7 +219,7 @@
 
 <script setup>
 import { computed, inject, ref } from 'vue';
-import { Badge, Button, Field, Input, Select, TabContent, TabList, TabTrigger, Tabs } from '@statamic/cms/ui';
+import { Badge, Button, Checkbox, Field, Input, Select, TabContent, TabList, TabTrigger, Tabs, Textarea } from '@statamic/cms/ui';
 import { useFocusRequest, usePathRequest } from '../../composables/useFocusRequest.js';
 import { tabForPath } from '../../model/validationPaths.js';
 import NodeProblems from './NodeProblems.vue';
@@ -238,6 +293,35 @@ const requiredByOptions = computed(() => [
     { value: 'none', label: __('workflows::messages.required_by_none') },
     { value: 'group', label: __('workflows::messages.assignment_criterion_group') },
     { value: 'role', label: __('workflows::messages.assignment_criterion_role') },
+]);
+
+// The four-eyes guard of this transition (FourEyesGuard). A transition made on
+// the canvas has no block yet — treated as off.
+const OFF = { source: [], by: null, handles: [], hint: '' };
+const fourEyes = computed(() => props.transition.metadata.four_eyes ?? OFF);
+const setFourEyes = (patch) => update({ metadata: { four_eyes: { ...fourEyes.value, ...patch } } });
+const toggleFourEyes = (on) => update({ metadata: { four_eyes: on ? { source: [], by: 'group', handles: [], hint: '' } : { ...OFF } } });
+// Only the block's own problems here; the source field shows its own.
+const fourEyesError = computed(() => {
+    const found = (editor.validation?.problemsExactly(`transition:${props.transition.id}.four_eyes`) ?? [])
+        .filter((p) => p.level === 'error');
+    // '' rather than undefined: ProblemField would fall back to every problem
+    // inside the path, the source field's included.
+    return found.length ? [...new Set(found.map((p) => p.message))].join(' ') : '';
+});
+const hasAssignment = computed(() => (props.transition.metadata.actions ?? []).some((a) => a?.type === 'user_assignment'));
+
+// Every step of the workflow (this one included), with ids as values — the
+// editor model's references are ids (refs.js `four_eyes_source`).
+const transitionOptions = computed(() => editor.api.model.transitions.map((t) => ({
+    value: t.id,
+    label: `${t.metadata?.label || keyOf(t)} (${keyOf(t)})`,
+})));
+
+const audienceOptions = computed(() => [
+    { value: 'group', label: __('workflows::messages.assignment_criterion_group') },
+    { value: 'role', label: __('workflows::messages.assignment_criterion_role') },
+    { value: 'user', label: __('workflows::messages.translation_source_view_by_user') },
 ]);
 
 const actionsTabText = computed(() => {

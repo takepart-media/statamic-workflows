@@ -260,7 +260,9 @@ export function viewModel(model) {
         marking_store: model.workflow.marking_store,
         type: model.workflow.type,
     };
-    const workflowRoles = REFERENCES.filter((r) => !['transition_from', 'transition_to', 'auto_transition'].includes(r.role)).map((r) => r.role);
+    // Refs inside shared objects (auto_transition actions, four-eyes sources)
+    // stay ids here — mapping them would rewrite the editor model itself.
+    const workflowRoles = REFERENCES.filter((r) => !['transition_from', 'transition_to', 'auto_transition', 'four_eyes_source'].includes(r.role)).map((r) => r.role);
     mapReferences(view, 'place', (v) => keys.places.get(v), { roles: workflowRoles });
     mapReferences(view, 'transition', (v) => keys.transitions.get(v), { roles: workflowRoles });
     return view;
@@ -528,7 +530,7 @@ export function addTransition(model, { from = null, to = null, position = null }
         from: [].concat(from ?? []).filter(Boolean),
         to: to ?? null,
         fromList: false,
-        metadata: { label: '', required_by: 'none', required_handles: [], actions: [] },
+        metadata: { label: '', required_by: 'none', required_handles: [], actions: [], four_eyes: { source: [], by: null, handles: [], hint: '' } },
         extra: {},
     });
     enforceStartCoupling(model);
@@ -550,7 +552,7 @@ function clearReferences(model, kind, id) {
     const shape = {
         metadata: model.workflow.metadata,
         places: Object.fromEntries(model.places.map((p) => [p.id, p])),
-        transitions: {},
+        transitions: Object.fromEntries(model.transitions.map((t) => [t.id, t])),
     };
     const roles = REFERENCES.filter((r) => r.kind === kind && !['transition_from', 'transition_to', 'initial_place'].includes(r.role)).map((r) => r.role);
     mapReferences(shape, kind, (v) => (v === id ? null : undefined), { roles });

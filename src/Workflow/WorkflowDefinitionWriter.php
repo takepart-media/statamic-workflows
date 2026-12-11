@@ -849,28 +849,48 @@ class WorkflowDefinitionWriter
     }
 
     /**
-     * `metadata.four_eyes` — the fallback audience when the person who passed
-     * the subject on last would be the only candidate (FourEyesGuard). Refused
-     * when unusable, like self_assignment.
+     * `transitions.<handle>.metadata.four_eyes` — the fallback audience when the
+     * person who passed the subject on last would be the only candidate of this
+     * transition's `user_assignment` (FourEyesGuard). Refused when unusable, like
+     * self_assignment, and on a transition that assigns nobody — the rule would
+     * have nothing to act on. `source` names the steps whose actor is left out:
+     * required, and each must be a transition of this workflow.
      *
+     * @param  array<string, mixed>  $transition
      * @param  array<string, mixed>  $definition
      */
-    private function validateFourEyes(array $definition): void
+    private function validateFourEyes(string $handle, array $transition, array $definition): void
     {
-        if (! array_key_exists(FourEyesGuard::KEY, $definition['metadata'] ?? [])) {
+        if (! array_key_exists(FourEyesGuard::KEY, $transition['metadata'] ?? [])) {
             return;
         }
 
-        $block = $definition['metadata'][FourEyesGuard::KEY];
+        $block = $transition['metadata'][FourEyesGuard::KEY];
 
         if (! is_array($block) || SlaSettings::audience($block) === null) {
-            $this->fail('four_eyes_invalid');
+            $this->fail('four_eyes_invalid', ['handle' => $handle]);
         }
 
         $hint = $block['hint'] ?? null;
 
         if ($hint !== null && ! is_string($hint)) {
-            $this->fail('four_eyes_hint_invalid');
+            $this->fail('four_eyes_hint_invalid', ['handle' => $handle]);
+        }
+
+        if (TransitionActions::userAssignment($transition) === null) {
+            $this->fail('four_eyes_needs_assignment', ['handle' => $handle]);
+        }
+
+        $source = $block['source'] ?? null;
+
+        if (! is_array($source) || FourEyesGuard::sources($source) === []) {
+            $this->fail('four_eyes_source_required', ['handle' => $handle]);
+        }
+
+        foreach ($source as $step) {
+            if (! is_string($step) || ! array_key_exists($step, $definition['transitions'] ?? [])) {
+                $this->fail('four_eyes_source_unknown', ['handle' => $handle, 'source' => is_scalar($step) ? (string) $step : gettype($step)]);
+            }
         }
     }
 
@@ -1358,6 +1378,8 @@ class WorkflowDefinitionWriter
                 }
             });
 
+            $this->at("transitions.{$handle}.metadata.".FourEyesGuard::KEY, fn () => $this->validateFourEyes($handle, is_array($transition) ? $transition : [], $definition));
+
             $this->at("transitions.{$handle}.metadata.actions", fn () => $this->validateActions(
                 $handle,
                 $transition['metadata']['actions'] ?? null,
@@ -1711,7 +1733,14 @@ class WorkflowDefinitionWriter
 
         $this->at('metadata.'.SourceViewRules::KEY, fn () => $this->validateSourceView($definition));
         $this->at('metadata.'.SelfAssignmentGuard::KEY, fn () => $this->validateSelfAssignment($definition));
-        $this->at('metadata.'.FourEyesGuard::KEY, fn () => $this->validateFourEyes($definition));
+        // Moved onto the transitions (FourEyesGuard). The editor migrates the old
+        // workflow-wide block on load and never writes it back, so a save that
+        // still carries it would silently keep a rule nobody sees.
+        $this->at('metadata.'.FourEyesGuard::KEY, function () use ($definition) {
+            if (array_key_exists(FourEyesGuard::KEY, $definition['metadata'] ?? [])) {
+                $this->fail('four_eyes_moved');
+            }
+        });
         $this->at('metadata.'.RevisionPublishers::KEY, function () use ($definition) {
             if (! array_key_exists(RevisionPublishers::KEY, $definition['metadata'] ?? [])) {
                 return;

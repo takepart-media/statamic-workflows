@@ -50,6 +50,21 @@ function fromSlot(handle, transition) {
 
 const workflow = { kind: 'workflow' };
 
+// A slot for a list of handles stored at `holder[key]` (a cleared entry is
+// removed, like in a multi-source `from`).
+function listSlot(owner, holder, key) {
+    return {
+        owner,
+        values: () => (Array.isArray(holder?.[key]) ? holder[key].filter((v) => typeof v === 'string' && v !== '') : []),
+        replace(old, next) {
+            if (!Array.isArray(holder?.[key]) || !holder[key].includes(old)) return;
+            holder[key] = holder[key]
+                .map((v) => (v === old ? next : v))
+                .filter((v) => v !== null && v !== undefined);
+        },
+    };
+}
+
 function metadataSlot(key) {
     return (model) => [scalarSlot(workflow, model.metadata, key)];
 }
@@ -115,6 +130,15 @@ export const REFERENCES = [
                 .filter(({ action }) => action?.type === 'auto_transition')
                 .map(({ action, index }) => scalarSlot({ kind: 'place', handle: h, index }, action, 'transition')),
         ),
+    },
+    {
+        // The source steps of every transition's four-eyes rule.
+        role: 'four_eyes_source',
+        kind: 'transition',
+        label: L('four_eyes_source'),
+        slots: (model) => Object.entries(model.transitions ?? {})
+            .filter(([, t]) => t?.metadata?.four_eyes && typeof t.metadata.four_eyes === 'object')
+            .map(([h, t]) => listSlot({ kind: 'transition', handle: h }, t.metadata.four_eyes, 'source')),
     },
 ];
 

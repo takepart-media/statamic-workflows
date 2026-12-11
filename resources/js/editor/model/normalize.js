@@ -64,13 +64,12 @@ export function normalize(def, { labelLocales = DEFAULT_LABEL_LOCALES } = {}) {
             ? copy.metadata[key].map((row) => ({ by: row?.by ?? 'group', handles: [...(row?.handles ?? [])] }))
             : [];
     }
-    // The four-eyes guard, same shape.
-    const fourEyes = copy.metadata.four_eyes;
-    copy.metadata.four_eyes = {
-        by: fourEyes?.by ?? null,
-        handles: [...(fourEyes?.handles ?? [])],
-        hint: fourEyes?.hint ?? '',
-    };
+    // The four-eyes guard used to be workflow-wide; it lives on the transitions
+    // now. An old block is handed to every transition with a user_assignment
+    // that has none of its own (the only ones it ever acted on, FourEyesGuard)
+    // and dropped here — the next save writes the migrated shape.
+    const legacyFourEyes = copy.metadata.four_eyes;
+    delete copy.metadata.four_eyes;
     copy.metadata.source_draft_place = copy.metadata.source_draft_place || null;
     // Bind the Select to null rather than undefined, so clearing it is a real
     // value the save step can recognise and drop. Same reason for the
@@ -144,8 +143,27 @@ export function normalize(def, { labelLocales = DEFAULT_LABEL_LOCALES } = {}) {
         copy.transitions[key].metadata.required_by = rollen.length ? 'role' : (gruppen.length ? 'group' : 'none');
         copy.transitions[key].metadata.required_handles = rollen.length ? rollen : gruppen;
         copy.transitions[key].metadata.actions = toActionArray(copy.transitions[key].metadata);
+        // Always an object, so the picker has a model; `by: null` is "off" and
+        // serialize() drops it.
+        let fourEyes = copy.transitions[key].metadata.four_eyes;
+        if (fourEyes == null && legacyFourEyes && copy.transitions[key].metadata.actions.some((a) => a.type === 'user_assignment')) {
+            fourEyes = { ...legacyFourEyes, source: [] };
+        }
+        copy.transitions[key].metadata.four_eyes = toFourEyes(fourEyes);
     }
     return copy;
+}
+
+function toFourEyes(block) {
+    return {
+        // The steps whose last actor is left out (transition handles; ids in
+        // the editor model, see refs.js). A migrated workflow-wide block has
+        // none yet — the writer asks for them on save.
+        source: [].concat(block?.source ?? []).filter((h) => typeof h === 'string' && h !== ''),
+        by: block?.by ?? null,
+        handles: [...(block?.handles ?? [])],
+        hint: block?.hint ?? '',
+    };
 }
 
 // The editor always works on a list, whichever spelling the YAML uses. Two older

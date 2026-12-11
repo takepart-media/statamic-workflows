@@ -214,6 +214,34 @@ describe('mutations', () => {
         expect(m.transitions[0]).toMatchObject({ id: 't:reject', from: ['p:draft'] });
     });
 
+    it('keeps four-eyes sources as ids, writes handles and clears a removed source', () => {
+        const def = base();
+        def.transitions.publish.metadata = {
+            label: 'Publish',
+            actions: [{ type: 'user_assignment', mode: 'manual', criteria: [] }],
+            four_eyes: { source: ['submit', 'reject'], by: 'group', handles: ['leads'] },
+        };
+        const m = fromDefinition(def);
+        const publish = m.transitions.find((t) => t.id === 't:publish');
+        expect(publish.metadata.four_eyes.source).toEqual(['t:submit', 't:reject']);
+
+        // The read-side view must not rewrite the shared metadata.
+        viewModel(m);
+        expect(publish.metadata.four_eyes.source).toEqual(['t:submit', 't:reject']);
+
+        expect(toPayload(m).definition.transitions.publish.metadata.four_eyes)
+            .toEqual({ source: ['submit', 'reject'], by: 'group', handles: ['leads'] });
+
+        // A new step named later is written under its handle.
+        const id = addTransition(m, { from: 'p:review', to: 'p:draft' });
+        updateTransition(m, id, { metadata: { label: 'Resubmit' } });
+        publish.metadata.four_eyes.source = [...publish.metadata.four_eyes.source, id];
+        expect(toPayload(m).definition.transitions.publish.metadata.four_eyes.source).toEqual(['submit', 'reject', 'resubmit']);
+
+        removeTransition(m, 't:reject');
+        expect(publish.metadata.four_eyes.source).toEqual(['t:submit', id]);
+    });
+
     it('refuses to remove the start place', () => {
         const m = fromDefinition(base());
         expect(removePlace(m, 'p:draft')).toBe(false);

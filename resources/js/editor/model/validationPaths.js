@@ -155,7 +155,7 @@ export function tabForPath(path) {
     const first = node.rest.split('.')[0];
     if (first === 'actions') return 'actions';
     if (node.kind === 'place' && first === 'migrate_to') return 'connections';
-    if (node.kind === 'transition' && ['required_handles', 'required_by', 'required_group', 'required_role'].includes(first)) return 'permission';
+    if (node.kind === 'transition' && ['required_handles', 'required_by', 'required_group', 'required_role', 'four_eyes'].includes(first)) return 'permission';
     return 'general';
 }
 
@@ -171,7 +171,6 @@ const SECTIONS = {
     create_transition: 'permissions',
     assigner_groups: 'permissions',
     self_assignment: 'permissions',
-    four_eyes: 'permissions',
     detail: 'localization',
     plain_language_site: 'localization',
     translation_source_site: 'localization',

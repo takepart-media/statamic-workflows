@@ -127,14 +127,20 @@ class WorkflowEventStore
      * Who last moved the subject on by hand: the actor of its newest `transition`
      * event that has one, or null. System moves (the SLA scheduler, user_id null)
      * are skipped — they hand nothing on. FourEyesGuard's "person A".
+     *
+     * With `$transitions`, only events of those transitions count — the four-eyes
+     * rule's source steps. An empty list means any transition.
+     *
+     * @param  array<int, string>|null  $transitions
      */
-    public function latestTransitionActorId(string $subjectId, string $workflow): ?string
+    public function latestTransitionActorId(string $subjectId, string $workflow, ?array $transitions = null): ?string
     {
         $userId = WorkflowEvent::query()
             ->where('subject_id', $subjectId)
             ->where('workflow', $workflow)
             ->where('type', 'transition')
             ->whereNotNull('user_id')
+            ->when($transitions !== null && $transitions !== [], fn ($query) => $query->whereIn('transition', $transitions))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->value('user_id');
