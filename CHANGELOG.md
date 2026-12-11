@@ -6,6 +6,8 @@ All notable changes to this addon. The format is based on
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-11
+
 ### Added
 
 - **Clear watchlists.** Super admins can empty every user's watchlist from
@@ -384,7 +386,8 @@ First release on Packagist.
   warns when a collection of a publishing workflow has no revisions; enable
   them with the new "Revisions" setting.
 
-[Unreleased]: https://github.com/takepart-media/statamic-workflows/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/takepart-media/statamic-workflows/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/takepart-media/statamic-workflows/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/takepart-media/statamic-workflows/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/takepart-media/statamic-workflows/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/takepart-media/statamic-workflows/compare/v1.3.0...v1.4.0
