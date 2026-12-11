@@ -79,6 +79,35 @@ class WorkflowWatchStore
     }
 
     /**
+     * How many watches exist per workflow, every user and subject counted.
+     *
+     * @return array<string, int>
+     */
+    public function countsByWorkflow(): array
+    {
+        return WorkflowWatch::query()
+            ->selectRaw('workflow, count(*) as aggregate')
+            ->groupBy('workflow')
+            ->pluck('aggregate', 'workflow')
+            ->map(fn ($count) => (int) $count)
+            ->all();
+    }
+
+    /**
+     * Empty the watchlists of ALL users — within one workflow, or (null) in
+     * every workflow, including rows a deleted workflow left behind. Irreversible;
+     * the CP asks for confirmation and the command for `--force` or a prompt.
+     *
+     * @return int  rows removed
+     */
+    public function clear(?string $workflow = null): int
+    {
+        return WorkflowWatch::query()
+            ->when($workflow !== null, fn ($query) => $query->where('workflow', $workflow))
+            ->delete();
+    }
+
+    /**
      * Drop the watches on the given subjects within a workflow — for whoever
      * watches them. Used by WorkflowDataPurger.
      *

@@ -6,6 +6,15 @@ All notable changes to this addon. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- **Clear watchlists.** Super admins can empty every user's watchlist from
+  **Settings > Workflows**: "Clear watchlists" per workflow (row action) or
+  "Clear all watchlists" in the header for every workflow, including watches
+  left behind by deleted workflows. Both ask for confirmation, since it cannot
+  be undone. New command `workflows:clear-watches [--workflow=] [--force]`
+  does the same from the CLI.
+
 ## [1.5.1] - 2026-12-03
 
 ### Added

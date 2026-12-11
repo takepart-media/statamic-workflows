@@ -12,6 +12,7 @@ All artisan commands the addon registers, and the scheduled tasks that run them 
 | [`workflows:make`](#workflowsmake) | Create a new workflow YAML | – |
 | [`workflows:seed-states`](#workflowsseed-states) | Give existing entries a workflow state | – |
 | [`workflows:prune-states`](#workflowsprune-states) | Remove workflow data that no longer belongs to anything | – |
+| [`workflows:clear-watches`](#workflowsclear-watches) | Empty every user's watchlist | – |
 | [`workflows:transition-aged`](#workflowstransition-aged) | Move published entries on once their content is too old | hourly |
 | [`workflows:auto-transition`](#workflowsauto-transition) | Apply due automatic transitions | daily |
 | [`workflows:send-reminders`](#workflowssend-reminders) | Send due place reminders | daily |
@@ -99,6 +100,22 @@ Except for `deleted`, entries with history, assignees or comments in that workfl
 > Pruning can't be undone. Run with `--dry-run` first and back up `storage/app/workflows/workflow.sqlite`.
 
 ## Ageing and automatic steps
+
+### `workflows:clear-watches`
+
+```bash
+php artisan workflows:clear-watches [--workflow=] [--force]
+```
+
+Removes the watches of all users, so every "Watched" widget is empty and the "Published (to watchers)" mail reaches nobody until people watch again. Without `--workflow` it clears every workflow, including watches left behind by deleted workflows.
+
+| Option | Description |
+| --- | --- |
+| `--workflow=` | Only this workflow. Fails if no such workflow exists. |
+| `--force` | Skip the confirmation prompt. |
+
+> [!WARNING]
+> Clearing can't be undone. The CP offers the same action as "Clear watchlists" (per workflow) and "Clear all watchlists" in **Settings > Workflows**, for super admins only.
 
 ### `workflows:transition-aged`
 

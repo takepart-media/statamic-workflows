@@ -10,6 +10,7 @@ use Statamic\Providers\AddonServiceProvider;
 use TakepartMedia\Workflows\Console\AutoTransitionCommand;
 use TakepartMedia\Workflows\Console\BackfillContentTimestampCommand;
 use TakepartMedia\Workflows\Console\BackfillPlainLanguageCommand;
+use TakepartMedia\Workflows\Console\ClearWatchesCommand;
 use TakepartMedia\Workflows\Console\DumpWorkflowCommand;
 use TakepartMedia\Workflows\Console\InstallCommand;
 use TakepartMedia\Workflows\Console\MakeWorkflowCommand;
@@ -32,6 +33,7 @@ class ServiceProvider extends AddonServiceProvider
         AutoTransitionCommand::class,
         BackfillContentTimestampCommand::class,
         BackfillPlainLanguageCommand::class,
+        ClearWatchesCommand::class,
         DumpWorkflowCommand::class,
         InstallCommand::class,
         MakeModuleCommand::class,

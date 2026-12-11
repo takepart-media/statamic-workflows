@@ -12,6 +12,7 @@ Alle Artisan-Befehle, die das Addon registriert, und die geplanten Aufgaben, die
 | [`workflows:make`](#workflowsmake) | Eine neue Workflow-YAML anlegen | – |
 | [`workflows:seed-states`](#workflowsseed-states) | Bestehenden Einträgen einen Workflow-Status geben | – |
 | [`workflows:prune-states`](#workflowsprune-states) | Workflow-Daten entfernen, die zu nichts mehr gehören | – |
+| [`workflows:clear-watches`](#workflowsclear-watches) | Die Beobachtungslisten aller Nutzer leeren | – |
 | [`workflows:transition-aged`](#workflowstransition-aged) | Veröffentlichte Einträge weiterschieben, wenn ihr Inhalt zu alt ist | stündlich |
 | [`workflows:auto-transition`](#workflowsauto-transition) | Fällige automatische Transitions ausführen | täglich |
 | [`workflows:send-reminders`](#workflowssend-reminders) | Fällige Erinnerungen verschicken | täglich |
@@ -99,6 +100,22 @@ Außer bei `deleted` bleiben Einträge mit Verlauf, Zuständigen oder Kommentare
 > Das Aufräumen lässt sich nicht rückgängig machen. Führe zuerst `--dry-run` aus und sichere `storage/app/workflows/workflow.sqlite`.
 
 ## Alterung und automatische Schritte
+
+### `workflows:clear-watches`
+
+```bash
+php artisan workflows:clear-watches [--workflow=] [--force]
+```
+
+Entfernt die Beobachtungen aller Nutzer. Danach ist jedes Widget „Beobachtet“ leer, und die Mail „Veröffentlicht (an Beobachter)“ erreicht niemanden, bis wieder jemand beobachtet. Ohne `--workflow` leert der Befehl alle Workflows, auch Beobachtungen, die gelöschte Workflows hinterlassen haben.
+
+| Option | Beschreibung |
+| --- | --- |
+| `--workflow=` | Nur dieser Workflow. Schlägt fehl, wenn es ihn nicht gibt. |
+| `--force` | Die Rückfrage überspringen. |
+
+> [!WARNING]
+> Das Leeren lässt sich nicht rückgängig machen. Im CP gibt es dieselbe Aktion als „Beobachtungslisten leeren“ (pro Workflow) und „Alle Beobachtungslisten leeren“ unter **Einstellungen > Workflows**, nur für Super-Admins.
 
 ### `workflows:transition-aged`
 

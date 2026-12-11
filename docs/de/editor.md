@@ -16,7 +16,10 @@ Die Übersicht listet jeden Workflow aus `resources/workflows/` mit Handle, Coll
 | **Warteschlange** | Öffnet die Manager-Seite des Workflows (nur aktive Workflows mit `nav.slug`). |
 | **Status nachtragen** | Gibt jedem verwalteten Eintrag ohne gespeicherten Status jetzt einen. Entspricht `php artisan workflows:seed-states`. |
 | **Aktivieren** / **Deaktivieren** | Schreibt `active: true` / `active: false`. Ein inaktiver Workflow verschwindet aus dem Menü, den Manager-Seiten und dem Beitrags-Editor. Definition und Verlauf bleiben erhalten. |
+| **Beobachtungslisten leeren** | Entfernt die Beobachtungen aller Nutzer in diesem Workflow (nur angeboten, solange es welche gibt). Fragt vorher nach und lässt sich nicht rückgängig machen. |
 | **Löschen** | Entfernt die YAML aus `resources/workflows/`. Status, Zuweisungen, Verlauf und Kommentare bleiben in der Datenbank; legst du denselben Handle wieder an, sind sie wieder da. |
+
+**Alle Beobachtungslisten leeren** im Seitenkopf macht dasselbe für alle Workflows auf einmal, auch für Beobachtungen, die gelöschte Workflows hinterlassen haben. Danach beobachtet niemand mehr etwas: Die Widgets „Beobachtet“ sind leer, und die Mail „Veröffentlicht (an Beobachter)“ erreicht niemanden, bis wieder jemand beobachtet. Eine Zuweisung startet wie gewohnt wieder eine Beobachtung. Das Gegenstück auf der Kommandozeile ist `php artisan workflows:clear-watches`.
 
 Workflows mit `metadata.nav` erscheinen außerdem als Unterpunkte von **Einstellungen > Workflows** und führen direkt in ihren Editor.
 

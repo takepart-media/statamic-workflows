@@ -165,6 +165,8 @@ The comments then open with a composer for that passage. If the passage has unsa
 
 Being assigned to an entry starts watching it automatically. Watchers receive the "Published (to watchers)" mail when a workflow sends it (see [Notifications](notifications.md)).
 
+Super admins can empty everyone's watchlists at once, per workflow or for all of them (see [Editor](editor.md#opening-the-editor)).
+
 ### History and content diff
 
 "Show history" opens a drawer with the version's log: every transition, manual state change, draft save, working copy, reminder and comment event, with time and person. Events that nobody triggered, such as scheduled moves, show "System".

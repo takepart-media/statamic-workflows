@@ -165,6 +165,8 @@ Die Kommentare öffnen sich dann mit einem Eingabefeld für diese Passage. Hat d
 
 Wer einem Eintrag zugewiesen wird, beobachtet ihn automatisch. Beobachter bekommen die Mail „Veröffentlicht (an Beobachter)“, wenn ein Workflow sie verschickt (siehe [Benachrichtigungen](notifications.md)).
 
+Super-Admins können die Beobachtungslisten aller Nutzer auf einmal leeren, pro Workflow oder für alle (siehe [Editor](editor.md#den-editor-öffnen)).
+
 ### Verlauf und Inhalts-Diff
 
 „Verlauf anzeigen“ öffnet eine Schublade mit dem Protokoll der Fassung: jede Transition, jeder manuell gesetzte Status, jede Entwurfsspeicherung, Arbeitskopie, Erinnerung und jedes Kommentar-Ereignis, mit Zeit und Person. Ereignisse, die niemand ausgelöst hat, etwa geplante Verschiebungen, zeigen „System“.

@@ -4,6 +4,14 @@
 
         <Header :title="__('workflows::messages.settings_index_title')" icon="workflow">
             <template #actions>
+                <!-- Every user's watchlist in every workflow, leftovers of
+                     deleted workflows included. Destructive, so it confirms. -->
+                <Button
+                    icon="trash"
+                    :text="__('workflows::messages.watches_clear_all')"
+                    :disabled="!watches.count"
+                    @click="askClearWatches(null)"
+                />
                 <!-- Blank, from a shipped example, or as a copy — the shipped
                      examples are templates in there, which replaces the old
                      "install workflow" modal. -->
@@ -81,6 +89,13 @@
                     @click="seedStates(row)"
                 />
                 <DropdownItem
+                    v-if="row.watch_count"
+                    icon="trash"
+                    variant="destructive"
+                    :text="__('workflows::messages.watches_clear')"
+                    @click="askClearWatches(row)"
+                />
+                <DropdownItem
                     v-if="!row.blocked_by"
                     icon="fieldtype-toggle"
                     :text="row.active ? __('workflows::messages.workflow_deactivate') : __('workflows::messages.workflow_activate')"
@@ -109,6 +124,21 @@
             @cancel="deleting = null"
         />
 
+        <!-- Clearing watchlists, for one workflow (a row) or all of them. -->
+        <ConfirmationModal
+            v-if="clearing"
+            :open="true"
+            :title="__('workflows::messages.watches_clear_title')"
+            :body-text="clearing.row
+                ? __('workflows::messages.watches_clear_confirm', { count: clearing.count, workflow: clearing.row.title })
+                : __('workflows::messages.watches_clear_all_confirm', { count: clearing.count })"
+            :button-text="__('workflows::messages.watches_clear')"
+            :danger="true"
+            :busy="clearBusy"
+            @confirm="runClearWatches"
+            @cancel="clearing = null"
+        />
+
         <CreateWorkflowModal
             v-if="createOpen"
             :create="create"
@@ -128,6 +158,7 @@ const props = defineProps({
     workflows: { type: Array, required: true },
     initialColumns: { type: Array, required: true },
     create: { type: Object, required: true },
+    watches: { type: Object, default: () => ({ count: 0, clear_url: null }) },
 });
 
 // Statamic exposes axios via Vue's global properties, not as an importable module.
@@ -241,6 +272,34 @@ async function runDelete() {
         Statamic.$toast.error(errorMessage(e, 'workflow_delete_error'));
     } finally {
         deleteBusy.value = false;
+    }
+}
+
+// Empties every user's watchlist — in one workflow (row) or in all of them
+// (row = null). Irreversible, hence the confirmation; the page reloads so the
+// counts behind both actions are fresh.
+const clearing = ref(null);
+const clearBusy = ref(false);
+
+function askClearWatches(row) {
+    clearing.value = row
+        ? { row, url: row.clear_watches_url, count: row.watch_count }
+        : { row: null, url: props.watches.clear_url, count: props.watches.count };
+}
+
+async function runClearWatches() {
+    if (!clearing.value || clearBusy.value) return;
+    clearBusy.value = true;
+
+    try {
+        const data = await request('delete', clearing.value.url);
+        Statamic.$toast.success(__('workflows::messages.watches_cleared', { count: data?.deleted ?? 0 }));
+        clearing.value = null;
+        router.reload();
+    } catch (e) {
+        Statamic.$toast.error(errorMessage(e, 'watches_clear_error'));
+    } finally {
+        clearBusy.value = false;
     }
 }
 </script>

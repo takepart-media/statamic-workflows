@@ -33,6 +33,7 @@ use TakepartMedia\Workflows\Workflow\WorkflowScaffolder;
 use TakepartMedia\Workflows\Workflow\WorkflowState;
 use TakepartMedia\Workflows\Workflow\WorkflowStateSeeder;
 use TakepartMedia\Workflows\Workflow\WorkflowStateStore;
+use TakepartMedia\Workflows\Workflow\WorkflowWatchStore;
 use TakepartMedia\Workflows\Support\Modules;
 use TakepartMedia\Workflows\Workflow\TransitionActions;
 use TakepartMedia\Workflows\Workflow\PlaceActions;
@@ -74,10 +75,14 @@ class WorkflowSettingsController extends CpController
             \Statamic\CP\Column::make('status')->label(__('workflows::messages.status')),
         ];
 
+        // Watch counts per workflow, for the "clear watchlists" actions: the
+        // confirmation says how many go, and a row with none offers nothing.
+        $watchCounts = app(WorkflowWatchStore::class)->countsByWorkflow();
+
         // Inactive workflows must stay listed — this screen is where they get
         // switched back on or removed.
         $workflows = collect($loader->allIncludingInactive())
-            ->map(function (string $name) use ($loader) {
+            ->map(function (string $name) use ($loader, $watchCounts) {
                 $raw = $loader->raw($name);
                 $navMeta = $raw['metadata']['nav'] ?? null;
                 $slug = is_array($navMeta) ? ($navMeta['slug'] ?? null) : null;
@@ -112,6 +117,8 @@ class WorkflowSettingsController extends CpController
                     'seed_url' => $active && $collections !== []
                         ? cp_route('workflows.settings.seed', ['workflow' => $name])
                         : null,
+                    'watch_count' => $watchCounts[$name] ?? 0,
+                    'clear_watches_url' => cp_route('workflows.settings.watches.clear', ['workflow' => $name]),
                 ];
             })
             ->values()
@@ -122,6 +129,12 @@ class WorkflowSettingsController extends CpController
         return Inertia::render('WorkflowsSettingsIndex', [
             'workflows' => $workflows,
             'initialColumns' => $columns,
+            // The header's "clear all watchlists": every workflow, counting the
+            // rows of workflows that are gone (their watches outlive the YAML).
+            'watches' => [
+                'count' => array_sum($watchCounts),
+                'clear_url' => cp_route('workflows.settings.watches.clear-all'),
+            ],
             // The "create workflow" modal. It offers EVERY shipped type: an
             // example is a template here, created under a new handle, so having
             // one installed already is no reason to hide it.
@@ -436,6 +449,39 @@ class WorkflowSettingsController extends CpController
                 // meaning "finished", EVERY entry lands in the initial place.
                 'lacks_done_place' => $seeder->lacksDonePlace($workflow),
             ],
+        ]);
+    }
+
+    /**
+     * Empty the watchlists of ALL users in one workflow: every row of
+     * `workflow_watches` for it goes, whoever watches what. Nobody receives the
+     * `published` mail afterwards until somebody watches again (being assigned
+     * starts a watch, as before). Irreversible — the CP asks first.
+     * Super-admin-only.
+     */
+    public function clearWorkflowWatches(string $workflow)
+    {
+        abort_unless($this->isSuperAdmin(), 403);
+
+        $loader = app(DefinitionLoader::class);
+        abort_unless(in_array($workflow, $loader->allIncludingInactive(), true), 404);
+
+        return response()->json([
+            'data' => ['workflow' => $workflow, 'deleted' => app(WorkflowWatchStore::class)->clear($workflow)],
+        ]);
+    }
+
+    /**
+     * Empty the watchlists of ALL users in EVERY workflow — including watches
+     * a since-deleted workflow left in the database. The CP counterpart of
+     * `php artisan workflows:clear-watches`. Irreversible. Super-admin-only.
+     */
+    public function clearAllWatches()
+    {
+        abort_unless($this->isSuperAdmin(), 403);
+
+        return response()->json([
+            'data' => ['workflow' => null, 'deleted' => app(WorkflowWatchStore::class)->clear()],
         ]);
     }
 

@@ -16,7 +16,10 @@ The overview lists every workflow in `resources/workflows/` with its handle, col
 | **Queue** | Opens the workflow's manager page (active workflows with a `nav.slug` only). |
 | **Backfill states** | Gives every governed entry without a stored state one now. The same as `php artisan workflows:seed-states`. |
 | **Activate** / **Deactivate** | Writes `active: true` / `active: false`. An inactive workflow disappears from the nav, the manager pages and the entry editor. Its definition and history are kept. |
+| **Clear watchlists** | Removes every user's watches in this workflow (only offered while there are any). Asks for confirmation first and cannot be undone. |
 | **Delete** | Removes the YAML from `resources/workflows/`. States, assignees, history and comments stay in the database, so reinstalling the same handle brings them back. |
+
+**Clear all watchlists** in the page header does the same for every workflow at once, including watches left behind by deleted workflows. Afterwards nobody watches anything: the "Watched" widgets are empty and the "Published (to watchers)" mail reaches nobody until people watch again. Being assigned starts a watch again as usual. The command-line counterpart is `php artisan workflows:clear-watches`.
 
 The workflows you set up with `metadata.nav` also appear as children of **Settings > Workflows** and link straight to their editor.
 

@@ -62,6 +62,14 @@ Route::post('workflows/api/settings/{workflow}/active', [WorkflowSettingsControl
 Route::post('workflows/api/settings/{workflow}/seed', [WorkflowSettingsController::class, 'seedWorkflowStates'])
     ->where('workflow', '(?!(?:install|create)\b)[A-Za-z0-9_-]+')
     ->name('workflows.settings.seed');
+// Empty every user's watchlist, in one workflow or (second route) in all of
+// them. Destructive — the settings index confirms first. The global one sits
+// outside `settings/{workflow}` so no workflow handle can ever shadow it.
+Route::delete('workflows/api/settings/{workflow}/watches', [WorkflowSettingsController::class, 'clearWorkflowWatches'])
+    ->where('workflow', '(?!(?:install|create)\b)[A-Za-z0-9_-]+')
+    ->name('workflows.settings.watches.clear');
+Route::delete('workflows/api/watches', [WorkflowSettingsController::class, 'clearAllWatches'])
+    ->name('workflows.settings.watches.clear-all');
 // The graph editor's save: the whole definition plus the `version` it was
 // loaded with (409 on a stale version unless `force`). Keyed by handle.
 Route::post('workflows/api/settings/{workflow}/definition', [WorkflowSettingsController::class, 'saveDefinition'])
