@@ -177,7 +177,7 @@ Die Schritte rund um die Transition (`metadata.actions`):
 | **Erzeugt die Ziel-Fassung (mit Sprachauswahl)** | `start_localization` (nur in Lokalisierungs-Workflows, einmal je Workflow) |
 | **Einfache Sprache neu erzeugen** | `plain_language_resubmit` (nur im Einfache-Sprache-Manager, nicht an der Start-Transition) |
 
-Bei der **Benutzerzuweisung** wählst du **Manuell auswählen …** oder **Automatisch zuweisen …** und dann **wenn alle folgenden Bedingungen erfüllt sind** oder **wenn eine der folgenden Bedingungen erfüllt ist**. **Bedingung hinzufügen** ergänzt ein Kriterium; **Gruppe hinzufügen** ergänzt eine verschachtelte Gruppe mit eigener Verknüpfung. Als Wert kannst du jeden Handle eingeben, nicht nur die Optionen im Dropdown.
+Bei der **Benutzerzuweisung** wählst du **Manuell auswählen …** oder **Automatisch zuweisen …** und dann **wenn alle folgenden Bedingungen erfüllt sind** oder **wenn eine der folgenden Bedingungen erfüllt ist**. **Bedingung hinzufügen** ergänzt ein Kriterium; **Gruppe hinzufügen** ergänzt eine verschachtelte Gruppe mit eigener Verknüpfung. Als Wert kannst du jeden Handle eingeben, nicht nur die Optionen im Dropdown. Ausnahme ist **Benutzer**: Die Person wählst du aus der Liste (durchsuchbar nach Namen). Für mehrere Personen ergänzt du je eine **Benutzer**-Bedingung und wählst **wenn eine der folgenden Bedingungen erfüllt ist**, oder du fasst sie in einer Gruppe zusammen.
 
 Die Typ-Liste bietet nur an, was die Transition noch tragen kann: eine Benutzerzuweisung, eine Mail und `start_localization` nur, wo keine andere Transition sie schon hat. Projekteigene Actions aus `config/workflows.php` erscheinen in derselben Liste. Siehe [Actions](extending/actions.md).
 

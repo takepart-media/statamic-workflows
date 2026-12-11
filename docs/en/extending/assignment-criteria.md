@@ -6,12 +6,12 @@ Custom assignment criteria let you decide who gets an entry based on fields on t
 
 > **At a glance**
 > - Config key: `assignment_criteria` in `config/workflows.php`
-> - Default: `[]` (only the built-in criteria `group` and `role`)
+> - Default: `[]` (only the built-in criteria `group`, `role` and `user`)
 > - Own code: no
 
 ## Overview
 
-A `user_assignment` action on a transition filters the possible assignees through criteria. The addon ships two criteria: `group` (Statamic user group) and `role` (Statamic role).
+A `user_assignment` action on a transition filters the possible assignees through criteria. The addon ships three criteria: `group` (Statamic user group), `role` (Statamic role) and `user` (a single user, by ID).
 
 With `assignment_criteria` you declare more criteria. Each one reads a field on the User blueprint, a field on an entry blueprint, or both. This answers questions like "Who handles this entry's category?".
 
@@ -100,7 +100,7 @@ Which operators a criterion offers depends on the fields you declare:
 
 ## In the editor
 
-- The dropdown lists `group`, `role` and every valid project criterion.
+- The dropdown lists `group`, `role`, `user` and every valid project criterion.
 - Each criterion offers only its allowed operators.
 - The value input shows the `options` as suggestions. You can also type a value that does not exist yet.
 - Criteria can be grouped one level deep, each group with its own `match` (`all` or `any`).
@@ -195,7 +195,7 @@ To select the person an entry names in a `users` field, for example its owner or
 > Field handles are checked. `user_field` must exist on the User blueprint, `entry_field` on at least one entry blueprint. A criterion naming a missing field is dropped: it disappears from the dropdown, and a YAML using it can no longer be saved. Always create the field first, then the criterion.
 
 > [!WARNING]
-> In automatic mode at least one criterion must narrow people (`group`, `role`, or one with a `user_field`). With `match: any` this must hold for **all** criteria. An empty criteria list is not allowed in automatic mode. Groups are checked under their own `match`.
+> In automatic mode at least one criterion must narrow people (`group`, `role`, `user`, or one with a `user_field`). With `match: any` this must hold for **all** criteria. An empty criteria list is not allowed in automatic mode. Groups are checked under their own `match`.
 
 > [!NOTE]
 > An entry with neither `user_field` nor `entry_field` is dropped. An operator in `operators` that the fields cannot support (for example `matches_entry` without `entry_field`) is silently removed. If no operator is left, the criterion is dropped.
@@ -210,7 +210,7 @@ To select the person an entry names in a `users` field, for example its owner or
 > `options` are suggestions only. A typo in a value is not detected, so pick values from the list where you can.
 
 > [!NOTE]
-> A project criterion with the handle `group` or `role` replaces the built-in one.
+> A project criterion with the handle `group`, `role` or `user` replaces the built-in one. A replaced `user` no longer has its values checked against existing users.
 
 > [!NOTE]
 > The values of every criterion with a `user_field` also show up as the "Affiliation" row of the dashboard header, see [Dashboard header responsibles](header-responsibles.md).
@@ -221,7 +221,7 @@ To select the person an entry names in a `users` field, for example its owner or
 | --- | --- | --- |
 | The criterion is missing from the dropdown. | A declared field does not exist, or no operator is left. | Check the field handles and `operators`. |
 | The workflow can no longer be saved. | The YAML uses a criterion that was dropped. | Create the missing field or remove the criterion from the action. |
-| Saving fails in automatic mode. | No criterion narrows people, or not all of them do with `match: any`. | Add a criterion using `group`, `role` or a `user_field`. |
+| Saving fails in automatic mode. | No criterion narrows people, or not all of them do with `match: any`. | Add a criterion using `group`, `role`, `user` or a `user_field`. |
 | Nobody is assigned. | No user meets all criteria, or the entry has no value in `entry_field`. | Check the values on the people and the entry. |
 
 ## See also

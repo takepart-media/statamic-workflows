@@ -681,7 +681,7 @@ return [
     'assignment_mode_automatic' => 'Assign automatically …',
     'assignment_match_all' => 'when all of the following conditions are met',
     'assignment_match_any' => 'when any of the following conditions are met',
-    'assignment_criteria_hint' => 'You can enter any handle — you are not limited to the options in the dropdown.',
+    'assignment_criteria_hint' => 'You can enter any handle — you are not limited to the options in the dropdown. Users are the exception: pick them from the list.',
     'assignment_add_group' => 'Add group',
     'assignment_criterion_add' => 'Add criterion',
     'assignment_group_hint' => 'A group joins its own criteria, which is what makes “in the group AND (category OR entity)” sayable. One level deep.',
@@ -692,6 +692,7 @@ return [
     'assignment_criteria_none_automatic' => 'Automatic assignment needs at least one condition.',
     'assignment_criterion_group' => 'Group',
     'assignment_criterion_role' => 'Role',
+    'assignment_criterion_user' => 'User',
     // Labels of the assignment criteria shipped in config/workflows.php. A project
     // may put its own key or a plain string there instead.
     'assignment_criterion_category' => 'Category',
@@ -1092,6 +1093,7 @@ return [
     'writer_assignment_criterion_unknown' => 'Transition [:handle] names unknown assignment criterion [:criterion]. Known criteria: :known.',
     'writer_assignment_operator_unsupported' => 'Transition [:handle] criterion [:criterion] has operator [:operator], which it does not support. Supported: :supported.',
     'writer_assignment_criterion_no_value' => 'Transition [:handle] criterion [:criterion] has no value.',
+    'writer_assignment_criterion_user_unknown' => 'Transition [:handle] criterion [:criterion] names unknown user [:user].',
     'writer_assignment_subject_only_any' => 'Transition [:handle] action [:action] is automatic, but its criteria are joined with [any] and at least one of them only inspects the subject. A subject condition that holds would admit every user.',
     'writer_assignment_subject_only_all' => 'Transition [:handle] action [:action] is automatic, but its criteria only inspect the subject and never narrow the users. That would assign it to every user.',
     'writer_place_actions_not_list' => 'Place [:handle] metadata.actions must be a list.',

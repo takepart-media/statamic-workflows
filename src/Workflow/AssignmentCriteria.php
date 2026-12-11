@@ -14,7 +14,7 @@ use Statamic\Facades\UserGroup;
  * Which properties of a user a `user_assignment` action may filter on — and what
  * each of them means when matched against a user and the subject entry.
  *
- * Two criteria ship with the addon: `group` and `role`. Everything else is the
+ * Three criteria ship with the addon: `group`, `role` and `user`. Everything else is the
  * consuming project's business and is declared in
  * `config/workflows.php → assignment_criteria`, because the interesting
  * questions are project-shaped ("does this editor's specialism cover the post's
@@ -107,6 +107,18 @@ class AssignmentCriteria
     public const ROLE = 'role';
 
     /**
+     * A single person, by id: "assign to Anna", "everybody in the desk except
+     * Ben". The value is the user's id — the same key assignees and creators are
+     * stored under — never an e-mail address, which can change.
+     *
+     * Unlike `group` and `role`, a value naming nobody is NOT tolerated: a group
+     * may be created after the workflow, but an id is minted by Statamic and
+     * cannot be typed into existence. The writer refuses one that resolves to no
+     * user — see isStrict().
+     */
+    public const USER = 'user';
+
+    /**
      * Every criterion an action may name, keyed by handle — the built-in pair
      * first, then whatever the project declared. A project handle that collides
      * with `group` or `role` wins, deliberately: overriding what "group" means
@@ -155,6 +167,14 @@ class AssignmentCriteria
                 'entry_field' => null,
                 'operators' => null,
                 'options' => 'roles',
+            ],
+            self::USER => [
+                'handle' => self::USER,
+                'label' => __('workflows::messages.assignment_criterion_user'),
+                'user_field' => null,
+                'entry_field' => null,
+                'operators' => null,
+                'options' => 'users',
             ],
         ];
 
@@ -279,8 +299,27 @@ class AssignmentCriteria
      */
     public static function narrowsUsers(array $criterion): bool
     {
-        return in_array($criterion['handle'] ?? null, [self::GROUP, self::ROLE], true)
+        return in_array($criterion['handle'] ?? null, [self::GROUP, self::ROLE, self::USER], true)
             || ($criterion['user_field'] ?? null) !== null;
+    }
+
+    /**
+     * Whether this criterion's value must name something that exists — true only
+     * for the built-in `user`. Every other value is a handle that may be created
+     * after the workflow (a group, a role, a term); a user id cannot be, so one
+     * that resolves to nobody is a mistake, and the settings editor offers no
+     * free text for it.
+     *
+     * Keyed on the BUILT-IN definition (no user field), so a project overriding
+     * the `user` handle with a criterion of its own keeps the usual tolerance.
+     *
+     * @param  array{handle?: string, user_field?: string|null, entry_field?: string|null}  $criterion
+     */
+    public static function isStrict(array $criterion): bool
+    {
+        return ($criterion['handle'] ?? null) === self::USER
+            && ($criterion['user_field'] ?? null) === null
+            && ($criterion['entry_field'] ?? null) === null;
     }
 
     /**
@@ -352,6 +391,13 @@ class AssignmentCriteria
                 ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
                 ->values()
                 ->all(),
+            // By id with the name as label — the same list the source-view
+            // rules' audience picker offers (WorkflowSettingsController).
+            'users' => collect(User::all())
+                ->map(fn ($user) => ['value' => (string) $user->id(), 'label' => (string) ($user->name() ?: $user->email())])
+                ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
+                ->values()
+                ->all(),
             'sites' => collect(Site::all())
                 ->map(fn ($site) => ['value' => (string) $site->handle(), 'label' => (string) $site->name()])
                 ->values()
@@ -414,6 +460,7 @@ class AssignmentCriteria
                 // and role membership is not stored where get() would find it.
                 self::GROUP => (bool) $user->isInGroup($value),
                 self::ROLE => (bool) $user->hasRole($value),
+                self::USER => (string) $user->id() === $value,
                 default => in_array(self::bareSlug($value), self::valueList(self::userValue($user, $definition)), true),
             };
 

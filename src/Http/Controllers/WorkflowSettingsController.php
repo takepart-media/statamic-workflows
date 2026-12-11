@@ -640,6 +640,10 @@ class WorkflowSettingsController extends CpController
                     'label' => $criterion['label'],
                     'operators' => AssignmentCriteria::operatorsFor($criterion),
                     'options' => AssignmentCriteria::options($criterion),
+                    // A value that must be one of the options (the built-in
+                    // `user`): the editor offers no free text and flags an id
+                    // that is not in the list, like the writer does.
+                    'strict' => AssignmentCriteria::isStrict($criterion),
                 ])
                 ->values()
                 ->all(),

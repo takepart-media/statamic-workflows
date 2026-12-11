@@ -357,12 +357,14 @@ actions:
         criteria:
           - { field: role, operator: is, value: senior }
           - { field: role, operator: is, value: lead }
+          - { field: user, operator: is, value: 3f2c9a1e-… }  # a single person, by user ID
 ```
 
 - `mode: manual` (default) opens a picker. Several people can be picked.
 - `mode: automatic` assigns every match without a dialog. It needs at least one criterion that narrows the users, otherwise the save is refused. If no candidate exists, the button is disabled.
 - `match` joins the criteria: `all` (default) or `any`.
-- `criteria` entries are `{field, operator, value}`. Built-in fields: `group` and `role`. Operators: `is`, `is_not`, and `matches_entry` for criteria that compare a user field with an entry field. Values are not checked, so you can reference groups or roles that do not exist yet.
+- `criteria` entries are `{field, operator, value}`. Built-in fields: `group`, `role` and `user`. Operators: `is`, `is_not`, and `matches_entry` for criteria that compare a user field with an entry field. Group and role values are not checked, so you can reference groups or roles that do not exist yet.
+- `user` names one person by user ID, one ID per criterion. For several people, add one criterion each under `match: any` (or a nested `any` group); `is_not` leaves a person out, for example "the desk group except Ben". An unknown or empty user ID is refused on save. The same criteria work in an SLA `by: criteria` block.
 - A criteria group (`match` plus `criteria`) can nest one level.
 
 The picked or matched users replace the assignees. **A transition without `user_assignment` leaves the assignees unchanged.** Since only assignees may run transitions, a workflow needs hand-overs on its transitions, or later groups never get the entry.

@@ -6,12 +6,12 @@ Mit eigenen Zuweisungskriterien entscheidest du anhand von Feldern an Person und
 
 > **Auf einen Blick**
 > - Config-Schlüssel: `assignment_criteria` in `config/workflows.php`
-> - Standard: `[]` (nur die eingebauten Kriterien `group` und `role`)
+> - Standard: `[]` (nur die eingebauten Kriterien `group`, `role` und `user`)
 > - Eigener Code: nein
 
 ## Überblick
 
-Eine `user_assignment`-Action an einer Transition filtert die möglichen Zugewiesenen über Kriterien. Das Addon bringt zwei Kriterien mit: `group` (Statamic-Benutzergruppe) und `role` (Statamic-Rolle).
+Eine `user_assignment`-Action an einer Transition filtert die möglichen Zugewiesenen über Kriterien. Das Addon bringt drei Kriterien mit: `group` (Statamic-Benutzergruppe), `role` (Statamic-Rolle) und `user` (eine einzelne Person, per ID).
 
 Über `assignment_criteria` deklarierst du weitere Kriterien. Jedes liest ein Feld im User-Blueprint, ein Feld in einem Entry-Blueprint oder beide. So lassen sich Fragen beantworten wie „Wer betreut die Kategorie dieses Beitrags?“.
 
@@ -100,7 +100,7 @@ Welche Operatoren ein Kriterium anbietet, hängt davon ab, welche Felder du dekl
 
 ## Im Editor
 
-- Das Dropdown zeigt `group`, `role` und alle gültigen Projekt-Kriterien.
+- Das Dropdown zeigt `group`, `role`, `user` und alle gültigen Projekt-Kriterien.
 - Pro Kriterium stehen nur die erlaubten Operatoren zur Wahl.
 - Das Wert-Feld zeigt die `options` als Vorschläge. Du kannst auch einen Wert tippen, der noch nicht existiert.
 - Kriterien lassen sich eine Ebene tief zu Gruppen mit eigenem `match` (`all` oder `any`) zusammenfassen.
@@ -195,7 +195,7 @@ Um die Person auszuwählen, die ein Eintrag in einem `users`-Feld nennt, etwa se
 > Feld-Handles werden geprüft. `user_field` muss im User-Blueprint existieren, `entry_field` in mindestens einem Entry-Blueprint. Ein Kriterium mit fehlendem Feld wird verworfen: Es fehlt im Dropdown, und eine YAML, die es nutzt, lässt sich nicht mehr speichern. Lege immer zuerst das Feld an, dann das Kriterium.
 
 > [!WARNING]
-> Im automatischen Modus muss mindestens ein Kriterium Personen einschränken (`group`, `role` oder eines mit `user_field`). Bei `match: any` muss das für **alle** Kriterien gelten. Eine leere Kriterienliste ist im automatischen Modus nicht erlaubt. Gruppen werden mit ihrem eigenen `match` geprüft.
+> Im automatischen Modus muss mindestens ein Kriterium Personen einschränken (`group`, `role`, `user` oder eines mit `user_field`). Bei `match: any` muss das für **alle** Kriterien gelten. Eine leere Kriterienliste ist im automatischen Modus nicht erlaubt. Gruppen werden mit ihrem eigenen `match` geprüft.
 
 > [!NOTE]
 > Ein Eintrag ohne `user_field` und ohne `entry_field` wird verworfen. Ein Operator in `operators`, den die Felder nicht hergeben (etwa `matches_entry` ohne `entry_field`), wird still entfernt. Bleibt kein Operator übrig, wird das Kriterium verworfen.
@@ -210,7 +210,7 @@ Um die Person auszuwählen, die ein Eintrag in einem `users`-Feld nennt, etwa se
 > `options` sind nur Vorschläge. Ein Tippfehler im Wert wird nicht erkannt, wähle Werte daher möglichst aus der Liste.
 
 > [!NOTE]
-> Ein Projekt-Kriterium mit dem Handle `group` oder `role` ersetzt das eingebaute Kriterium.
+> Ein Projekt-Kriterium mit dem Handle `group`, `role` oder `user` ersetzt das eingebaute Kriterium. Ein ersetztes `user` prüft seine Werte nicht mehr gegen vorhandene Benutzer.
 
 > [!NOTE]
 > Die Werte aller Kriterien mit `user_field` erscheinen zusätzlich als Zeile „Zugehörigkeit“ im Dashboard-Header, siehe [Verantwortliche im Dashboard-Header](header-responsibles.md).
@@ -221,7 +221,7 @@ Um die Person auszuwählen, die ein Eintrag in einem `users`-Feld nennt, etwa se
 | --- | --- | --- |
 | Das Kriterium fehlt im Dropdown. | Ein deklariertes Feld existiert nicht, oder keine Operatoren bleiben übrig. | Feld-Handles prüfen, `operators` prüfen. |
 | Der Workflow lässt sich nicht mehr speichern. | Die YAML nutzt ein Kriterium, das verworfen wurde. | Fehlendes Feld anlegen oder Kriterium aus der Action entfernen. |
-| Speichern scheitert im automatischen Modus. | Kein Kriterium schränkt Personen ein, oder bei `match: any` nicht alle. | Ein Kriterium mit `group`, `role` oder `user_field` ergänzen. |
+| Speichern scheitert im automatischen Modus. | Kein Kriterium schränkt Personen ein, oder bei `match: any` nicht alle. | Ein Kriterium mit `group`, `role`, `user` oder `user_field` ergänzen. |
 | Niemand wird zugewiesen. | Kein User erfüllt alle Kriterien, oder der Beitrag hat im `entry_field` keinen Wert. | Werte an Personen und Beitrag prüfen. |
 
 ## Siehe auch

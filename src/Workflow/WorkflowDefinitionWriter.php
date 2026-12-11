@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Site;
+use Statamic\Facades\User;
 use Symfony\Component\Yaml\Yaml;
 use TakepartMedia\Workflows\Content\ContentFieldCatalog;
 use TakepartMedia\Workflows\Mail\MailTypes;
@@ -2032,6 +2033,10 @@ class WorkflowDefinitionWriter
      * handle that does not exist is not — nothing will ever create it, and the
      * only symptom would be an assignment that quietly matches no one.
      *
+     * The one exception is the built-in `user` criterion: its value is a user id,
+     * which nobody can create after the fact, so an unknown one is refused (see
+     * AssignmentCriteria::isStrict()).
+     *
      * @param  array<string, mixed>  $action
      */
     private function validateAssignment(string $handle, array $action): void
@@ -2229,6 +2234,14 @@ class WorkflowDefinitionWriter
 
             if (! is_string($value) || $value === '') {
                 $this->fail('assignment_criterion_no_value', ['handle' => $handle, 'criterion' => $field]);
+            }
+
+            if (AssignmentCriteria::isStrict($known[$field]) && User::find($value) === null) {
+                $this->fail('assignment_criterion_user_unknown', [
+                    'handle' => $handle,
+                    'criterion' => $field,
+                    'user' => $value,
+                ]);
             }
         }
     }

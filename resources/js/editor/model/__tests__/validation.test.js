@@ -124,6 +124,59 @@ describe('rules.js', () => {
             expect(find(validate(m, ctx), 'assignment_automatic_without_criteria')).toMatchObject({ path: 'transition:t:publish.actions.0' });
         });
 
+        describe('user criteria', () => {
+            const criteriaCtx = {
+                ...ctx,
+                assignmentCriteria: [
+                    { value: 'group', operators: ['is', 'is_not'], options: [], strict: false },
+                    { value: 'user', operators: ['is', 'is_not'], options: [{ value: 'anna', label: 'Anna' }, { value: '7', label: 'Ben' }], strict: true },
+                ],
+            };
+            const at = (criteria, mode = 'manual') => {
+                const m = model();
+                m.transitions[1].metadata.actions = [{ type: 'user_assignment', mode, match: 'all', criteria }];
+                return validate(m, criteriaCtx);
+            };
+
+            it('accepts known users, top level and in a group', () => {
+                expect(at([
+                    { field: 'user', operator: 'is', value: 'anna' },
+                    { match: 'any', criteria: [{ field: 'user', operator: 'is_not', value: '7' }] },
+                ], 'automatic')).toEqual([]);
+            });
+
+            it('refuses an unknown user, in a group too', () => {
+                expect(find(at([{ field: 'user', operator: 'is', value: 'ghost' }]), 'assignment_criterion_user_unknown')).toMatchObject({
+                    path: 'transition:t:publish.actions.0',
+                    message: 'writer_assignment_criterion_user_unknown {"handle":"publish","criterion":"user","user":"ghost"}',
+                });
+                expect(codes(at([{ match: 'any', criteria: [{ field: 'user', operator: 'is', value: 'ghost' }] }])))
+                    .toEqual(['assignment_criterion_user_unknown']);
+            });
+
+            it('refuses an empty user instead of dropping it', () => {
+                expect(find(at([{ field: 'user', operator: 'is', value: null }]), 'assignment_criterion_no_value').message)
+                    .toBe('writer_assignment_criterion_no_value {"handle":"publish","criterion":"user"}');
+                // Other criteria keep being dropped silently when unfinished.
+                expect(codes(at([{ field: 'group', operator: 'is', value: '' }]))).toEqual([]);
+            });
+
+            it('checks an SLA criteria block the same way', () => {
+                const m = model({ metadata: { sla: { needs_update_days: 5, needs_update_place: 'review' } } });
+                m.workflow.metadata.sla.needs_update_assign = { by: 'criteria', match: 'all', criteria: [{ field: 'user', operator: 'is', value: 'ghost' }] };
+                expect(find(validate(m, criteriaCtx), 'assignment_criterion_user_unknown')).toMatchObject({
+                    path: 'metadata.sla.needs_update_assign',
+                    message: 'writer_assignment_criterion_user_unknown {"handle":"sla.needs_update_assign","criterion":"user","user":"ghost"}',
+                });
+            });
+
+            it('skips the check without criteria definitions', () => {
+                const m = model();
+                m.transitions[1].metadata.actions = [{ type: 'user_assignment', mode: 'manual', criteria: [{ field: 'user', operator: 'is', value: 'ghost' }] }];
+                expect(validate(m, ctx)).toEqual([]);
+            });
+        });
+
         it('target_missing without a site', () => {
             const m = model();
             m.transitions[1].metadata.actions = [{ type: 'target_missing', site: null }];

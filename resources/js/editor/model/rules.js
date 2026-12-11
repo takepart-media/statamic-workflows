@@ -23,6 +23,7 @@
 //       t(key, replace) → string,   // key without the `workflows::messages.` prefix
 //       reservedPlaces, reservedTransitions,
 //       contentFieldOptions,         // {collection: [{handle, label, type, supported}]}
+//       assignmentCriteria,          // [{value, label, operators, options, strict}]
 //   }
 
 import { SLA_ASSIGN_CRITERIA, SLA_STAGES } from './constants.js';
@@ -45,6 +46,37 @@ function wholeInRange(value, min, max) {
     if (value === null || value === undefined || value === '' || typeof value === 'boolean') return false;
     const n = Number(value);
     return Number.isInteger(n) && n >= min && n <= max;
+}
+
+// Criteria whose value must be one of their options (the built-in `user`,
+// AssignmentCriteria::isStrict()) → the option values as a Set.
+function strictCriteria(ctx) {
+    return new Map((ctx.assignmentCriteria ?? [])
+        .filter((c) => c?.strict)
+        .map((c) => [c.value, new Set((c.options ?? []).map((o) => String(o.value)))]));
+}
+
+// Every single criterion of a list, groups opened one level deep.
+function flatCriteria(list) {
+    return (Array.isArray(list) ? list : []).flatMap((node) => (
+        Array.isArray(node?.criteria) ? node.criteria.filter((c) => c && !Array.isArray(c.criteria)) : [node]
+    )).filter(Boolean);
+}
+
+// Mirrors WorkflowDefinitionWriter::validateCriterion() for the strict
+// criteria: an empty value is refused rather than silently dropped on save
+// (cleanCriteria() would turn "this group except Ben" into "this group"), and
+// an id that names nobody is refused like the writer does.
+function strictCriterionProblems(list, strict) {
+    if (!strict.size) return [];
+    return flatCriteria(list).flatMap((c) => {
+        const ids = strict.get(c.field);
+        if (!ids || c.operator === 'matches_entry') return [];
+        const value = c.value === null || c.value === undefined ? '' : String(c.value);
+        if (value === '') return [{ code: 'assignment_criterion_no_value', key: 'writer_assignment_criterion_no_value', replace: { criterion: c.field } }];
+        if (!ids.has(value)) return [{ code: 'assignment_criterion_user_unknown', key: 'writer_assignment_criterion_user_unknown', replace: { criterion: c.field, user: value } }];
+        return [];
+    });
 }
 
 const placePath = (id, rest) => `place:${id}${rest ? `.${rest}` : ''}`;
@@ -74,6 +106,7 @@ export function validate(model, ctx = {}) {
     };
     const localization = meta.detail === 'translation';
     const plainLanguageSite = meta.plain_language_site || null;
+    const strict = strictCriteria(ctx);
     const initialId = placeIds.has(model.workflow?.initial_place) ? model.workflow.initial_place : null;
 
     // --- handles of new nodes ---
@@ -130,6 +163,9 @@ export function validate(model, ctx = {}) {
                     if (mode === 'manual') dialogs++;
                     if (mode === 'automatic' && !cleanCriteria(action.criteria).length) {
                         error('assignment_automatic_without_criteria', path, id, 'writer_assignment_automatic_without_criteria', { handle, action: 'user_assignment' });
+                    }
+                    for (const p of strictCriterionProblems(action.criteria, strict)) {
+                        error(p.code, path, id, p.key, { handle, ...p.replace });
                     }
                     break;
                 }
@@ -296,6 +332,11 @@ export function validate(model, ctx = {}) {
         if (assign?.by === SLA_ASSIGN_CRITERIA) {
             if (!cleanCriteria(assign.criteria).length) {
                 error('sla_assign_invalid', `metadata.sla.${stage}_assign`, null, 'writer_sla_assign_invalid', { stage });
+            }
+            // The writer names the block by its key, as it does for every
+            // criterion problem here (validateSlaAssign()).
+            for (const p of strictCriterionProblems(assign.criteria, strict)) {
+                error(p.code, `metadata.sla.${stage}_assign`, null, p.key, { handle: `sla.${stage}_assign`, ...p.replace });
             }
             const fallback = assign.fallback;
             if (fallback && (fallback.by || fallback.handles?.length) && !(fallback.by && fallback.handles?.length)) {

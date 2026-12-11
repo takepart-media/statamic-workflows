@@ -325,6 +325,7 @@ const validation = useValidation(api, {
     get reservedPlaces() { return props.reservedPlaces; },
     get reservedTransitions() { return props.reservedTransitions; },
     get contentFieldOptions() { return props.contentFieldOptions; },
+    get assignmentCriteria() { return props.assignmentCriteria; },
 }, { server: serverValidation });
 
 watch(() => api.dirty.value, (dirty) => emit('dirty-change', dirty), { immediate: true });

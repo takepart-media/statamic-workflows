@@ -144,7 +144,8 @@ function onField(criterion, field) {
 }
 
 // One criterion row: field, operator, value (taggable — a group, role or term
-// may be created after the workflow).
+// may be created after the workflow; not for a strict criterion like `user`,
+// whose id nobody can type into existence).
 const CriterionRow = defineComponent({
     props: { criterion: { type: Object, required: true } },
     emits: ['remove'],
@@ -174,7 +175,7 @@ const CriterionRow = defineComponent({
                         adaptiveWidth: true,
                         modelValue: c.value,
                         options: definitionOf(c)?.options ?? [],
-                        taggable: true,
+                        taggable: !definitionOf(c)?.strict,
                         searchable: true,
                         clearable: true,
                         class: 'min-w-32 flex-1',

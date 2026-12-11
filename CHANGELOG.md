@@ -14,6 +14,11 @@ All notable changes to this addon. The format is based on
   left behind by deleted workflows. Both ask for confirmation, since it cannot
   be undone. New command `workflows:clear-watches [--workflow=] [--force]`
   does the same from the CLI.
+- **Assign single users.** `user_assignment` (and SLA `by: criteria`) gains
+  the built-in criterion `user`: `{ field: user, operator: is|is_not, value:
+  <user id> }`. Several people go under `match: any`; `is_not` leaves one out
+  of a group. The editor offers a searchable user list. Unknown or empty user
+  IDs are refused by the writer and flagged live in the editor.
 
 ## [1.5.1] - 2026-12-03
 

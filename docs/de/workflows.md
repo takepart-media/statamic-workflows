@@ -357,12 +357,14 @@ actions:
         criteria:
           - { field: role, operator: is, value: senior }
           - { field: role, operator: is, value: lead }
+          - { field: user, operator: is, value: 3f2c9a1e-… }  # eine einzelne Person, per Benutzer-ID
 ```
 
 - `mode: manual` (Standard) öffnet eine Auswahl. Mehrere Personen sind wählbar.
 - `mode: automatic` weist ohne Dialog alle Treffer zu. Dafür braucht es mindestens ein Kriterium, das die Nutzer eingrenzt, sonst wird das Speichern abgelehnt. Gibt es keinen Kandidaten, ist der Button gesperrt.
 - `match` verknüpft die Kriterien: `all` (Standard) oder `any`.
-- Einträge in `criteria` sind `{field, operator, value}`. Eingebaute Felder: `group` und `role`. Operatoren: `is`, `is_not` sowie `matches_entry` für Kriterien, die ein Nutzerfeld mit einem Eintragsfeld vergleichen. Werte werden nicht geprüft, du kannst also Gruppen oder Rollen nennen, die es noch nicht gibt.
+- Einträge in `criteria` sind `{field, operator, value}`. Eingebaute Felder: `group`, `role` und `user`. Operatoren: `is`, `is_not` sowie `matches_entry` für Kriterien, die ein Nutzerfeld mit einem Eintragsfeld vergleichen. Werte für Gruppen und Rollen werden nicht geprüft, du kannst also Gruppen oder Rollen nennen, die es noch nicht gibt.
+- `user` nennt eine Person per Benutzer-ID, eine ID pro Kriterium. Für mehrere Personen ergänzt du je ein Kriterium unter `match: any` (oder in einer verschachtelten `any`-Gruppe); `is_not` nimmt eine Person aus, etwa „die Gruppe Desk außer Ben“. Eine unbekannte oder leere Benutzer-ID lehnt das Speichern ab. Dieselben Kriterien gelten in einem SLA-Block mit `by: criteria`.
 - Eine Kriteriengruppe (`match` plus `criteria`) lässt sich eine Ebene tief verschachteln.
 
 Die gewählten bzw. getroffenen Personen ersetzen die Zuständigen. **Eine Transition ohne `user_assignment` lässt die Zuständigen unverändert.** Weil nur Zuständige Transitions ausführen dürfen, braucht ein Workflow Übergaben an seinen Transitions, sonst kommen spätere Gruppen nie an den Eintrag.

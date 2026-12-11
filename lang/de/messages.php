@@ -689,7 +689,7 @@ return [
     'assignment_mode_automatic' => 'Automatisch zuweisen …',
     'assignment_match_all' => 'wenn alle folgenden Bedingungen erfüllt sind',
     'assignment_match_any' => 'wenn eine der folgenden Bedingungen erfüllt ist',
-    'assignment_criteria_hint' => 'Du kannst jeden „Handle“ eingeben und bist nicht auf die Optionen im Dropdown beschränkt.',
+    'assignment_criteria_hint' => 'Du kannst jeden „Handle“ eingeben und bist nicht auf die Optionen im Dropdown beschränkt. Ausnahme sind Benutzer: Die wählst du aus der Liste.',
     'assignment_add_group' => 'Gruppe hinzufügen',
     'assignment_criterion_add' => 'Kriterium hinzufügen',
     'assignment_group_hint' => 'Eine Gruppe verknüpft ihre Kriterien untereinander — so wird „in der Gruppe UND (Kategorie ODER Entität)" ausdrückbar. Eine Ebene tief.',
@@ -700,6 +700,7 @@ return [
     'assignment_criteria_none_automatic' => 'Ohne Bedingung lässt sich nicht automatisch zuweisen.',
     'assignment_criterion_group' => 'Gruppe',
     'assignment_criterion_role' => 'Rolle',
+    'assignment_criterion_user' => 'Benutzer',
     // Labels der in config/workflows.php ausgelieferten Zuweisungskriterien. Ein
     // Projekt kann dort auch einen eigenen Schlüssel oder einen festen Text setzen.
     'assignment_criterion_category' => 'Kategorie',
@@ -1101,6 +1102,7 @@ return [
     'writer_assignment_criterion_unknown' => 'Transition [:handle] nutzt das unbekannte Zuweisungskriterium [:criterion]. Bekannte Kriterien: :known.',
     'writer_assignment_operator_unsupported' => 'Transition [:handle], Kriterium [:criterion]: der Operator [:operator] wird nicht unterstützt. Unterstützt werden: :supported.',
     'writer_assignment_criterion_no_value' => 'Transition [:handle], Kriterium [:criterion]: kein Wert angegeben.',
+    'writer_assignment_criterion_user_unknown' => 'Transition [:handle], Kriterium [:criterion]: unbekannter Benutzer [:user].',
     'writer_assignment_subject_only_any' => 'Transition [:handle], Action [:action]: automatisch, aber die criteria sind mit [any] verknüpft und mindestens eines prüft nur den Beitrag. Eine zutreffende Beitragsbedingung würde jeden Benutzer zulassen.',
     'writer_assignment_subject_only_all' => 'Transition [:handle], Action [:action]: automatisch, aber die criteria prüfen nur den Beitrag und schränken die Benutzer nie ein. Damit würde der Beitrag jedem Benutzer zugewiesen.',
     'writer_place_actions_not_list' => 'Place [:handle]: metadata.actions muss eine Liste sein.',

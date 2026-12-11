@@ -243,6 +243,31 @@ describe('metadata cleanup', () => {
         expect(serialize(model).metadata.sla).not.toHaveProperty('outdated_assign');
     });
 
+    it('keeps user criteria stable on a transition and in an SLA block', () => {
+        const criteria = [
+            { field: 'user', operator: 'is', value: 'anna' },
+            { match: 'any', criteria: [{ field: 'user', operator: 'is_not', value: '7' }, { field: 'group', operator: 'is', value: 'desk' }] },
+        ];
+        const action = { type: 'user_assignment', mode: 'automatic', match: 'all', criteria };
+        const assign = { by: 'criteria', match: 'any', criteria: [{ field: 'user', operator: 'is', value: 'anna' }] };
+        const def = {
+            initial_place: 'a',
+            places: { a: { metadata: {} }, b: { metadata: {} } },
+            transitions: { go: { from: 'a', to: 'b', metadata: { actions: [action] } } },
+            metadata: { sla: { outdated_days: 5, outdated_place: 'b', outdated_assign: assign } },
+        };
+
+        const once = serialize(normalize(def));
+        expect(once.transitions.go.metadata.actions).toEqual([action]);
+        expect(once.metadata.sla.outdated_assign).toEqual(assign);
+        // A second pass changes nothing.
+        expect(serialize(normalize(clone(once)))).toEqual(once);
+
+        // A numeric id (Eloquent users) comes back as a string.
+        const numeric = normalize({ ...def, transitions: { go: { from: 'a', to: 'b', metadata: { actions: [{ ...action, criteria: [{ field: 'user', operator: 'is', value: 7 }] }] } } } });
+        expect(serialize(numeric).transitions.go.metadata.actions[0].criteria).toEqual([{ field: 'user', operator: 'is', value: '7' }]);
+    });
+
     it('drops cleared selects, the default orientation, empty source-view rules and credentials', () => {
         const model = normalize({
             metadata: {

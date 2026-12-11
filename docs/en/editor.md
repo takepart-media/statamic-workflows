@@ -177,7 +177,7 @@ The steps around the transition (`metadata.actions`):
 | **Creates the target version (with language picker)** | `start_localization` (localization workflows only, once per workflow) |
 | **Rewrite plain language** | `plain_language_resubmit` (plain-language manager only, not on the start transition) |
 
-For **User assignment**, choose **Pick manually …** or **Assign automatically …**, then **when all of the following conditions are met** or **when any of the following conditions are met**. **Add condition** adds a criterion; **Add group** adds a nested group with its own join. You can type any handle as a value, not only the options in the dropdown.
+For **User assignment**, choose **Pick manually …** or **Assign automatically …**, then **when all of the following conditions are met** or **when any of the following conditions are met**. **Add condition** adds a criterion; **Add group** adds a nested group with its own join. You can type any handle as a value, not only the options in the dropdown. The exception is **User**: pick the person from the list (searchable by name). To offer several people, add one **User** condition each and choose **when any of the following conditions are met**, or put them into a group.
 
 The type list only offers what the transition can still carry: one user assignment, one mail, and `start_localization` only where no other transition has it. Project actions from `config/workflows.php` appear in the same list. See [Actions](extending/actions.md).
 
